@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body { font-family: "Pretendard Variable", -apple-system, sans-serif; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .glass-card { background: radial-gradient(130% 130% at 50% 0%, rgba(13, 22, 38, 0.94) 0%, rgba(6, 10, 20, 0.98) 100%); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+    .node-interactive { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
+    .node-interactive:hover { filter: brightness(1.25) drop-shadow(0 0 10px rgba(0, 242, 254, 0.6)); }
+    .node-interactive.active rect, .node-interactive.active path, .node-interactive.active circle { stroke: #00f2fe !important; stroke-width: 2.5px !important; }
+    .pulse-laser { stroke-dasharray: 6 3; animation: laserSignal 1.2s linear infinite; }
+    @keyframes laserSignal { to { stroke-dashoffset: -18; } }
+  </style>
+</head>
+<body class="bg-transparent text-slate-100 antialiased p-2 md:p-3 select-none overflow-hidden">
+  
+  <div class="glass-card rounded-2xl p-4 md:p-5 shadow-2xl max-w-6xl mx-auto border border-cyan-500/30 relative">
+    
+    <!-- Top Engineering Header -->
+    <div class="flex flex-wrap items-center justify-between border-b border-slate-800/80 pb-3 mb-3 gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="mono text-[10px] tracking-wider text-cyan-300 uppercase font-bold bg-cyan-950/90 px-2 py-0.5 rounded border border-cyan-700/60">
+              KLA 공정 제어 및 계측 개념도 · 축척 없음
+            </span>
+            <span class="mono text-xs text-slate-400">KLA 핵심 3대 기술</span>
+          </div>
+          <h2 id="view-title" class="text-lg md:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            1. 39xx/29xx · 광대역 플라즈마(BBP) 광학 결함 검사기
+          </h2>
+        </div>
+      </div>
+
+      <div id="diagram-mode-controls" class="hidden gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shadow-inner">
+        <button id="btn-bbp" onclick="switchTech('bbp')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md">광대역 결함 검사</button>
+        <button id="btn-ebeam" onclick="switchTech('ebeam')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">전자빔 결함 리뷰</button>
+        <button id="btn-overlay" onclick="switchTech('overlay')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Archer 오버레이</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      
+      <!-- Vector CAD Schematic (Left 7 cols) -->
+      <div class="lg:col-span-7 bg-[#040711] rounded-xl p-3 border border-slate-800/90 relative flex flex-col items-center justify-center overflow-hidden min-h-[440px] shadow-inner">
+        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-25 pointer-events-none"></div>
+        <div id="canvas-watermark" class="absolute top-2.5 left-3 mono text-[10px] text-cyan-400/80 font-bold tracking-widest pointer-events-none">
+          KLA 39XX · BROADBAND PLASMA OPTICAL INSPECTION
+        </div>
+
+        <!-- 1. BBP Optical Inspection SVG -->
+        <svg id="svg-bbp" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10">
+          <defs>
+            <linearGradient id="bbpLight" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#f43f5e"/>
+            </linearGradient>
+          </defs>
+
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#080e1a" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Laser-Sustained Plasma (LSP) Light Source -->
+          <g onclick="selectPart('bbp', 1)" id="bbp-part-1" class="node-interactive active">
+            <rect x="45" y="45" width="180" height="38" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="135" y="68" fill="#a5f3fc" font-size="10" font-weight="bold" text-anchor="middle">
+              ① 레이저 유도 플라즈마 (LSP) 광원
+            </text>
+            <text x="135" y="77" fill="#94a3b8" font-size="8" class="mono" text-anchor="middle">190~450nm 초고휘도 연속 스펙트럼</text>
+          </g>
+
+          <!-- Broadband Incident Beam -->
+          <path d="M225 64 L270 170" stroke="url(#bbpLight)" stroke-width="4" class="pulse-laser"/>
+
+          <!-- 2. Dual Darkfield / Brightfield Objective Lens -->
+          <g onclick="selectPart('bbp', 2)" id="bbp-part-2" class="node-interactive">
+            <rect x="180" y="110" width="180" height="50" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="270" y="135" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">
+              ② 암시야·명시야 하이브리드 대물렌즈
+            </text>
+            <text x="270" y="148" fill="#cbd5e1" font-size="8" class="mono" text-anchor="middle">산란광과 반사광 분리 동시 캡처</text>
+          </g>
+
+          <!-- Reflected Beam to TDI Sensor -->
+          <path d="M270 170 L345 64" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 3" class="pulse-laser"/>
+
+          <!-- 3. High Speed TDI Optical Sensor -->
+          <g onclick="selectPart('bbp', 3)" id="bbp-part-3" class="node-interactive">
+            <rect x="315" y="45" width="180" height="38" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+            <text x="405" y="68" fill="#fef08a" font-size="10" font-weight="bold" text-anchor="middle">
+              ③ 초고속 TDI 센서 (초당 수십 GB)
+            </text>
+            <text x="405" y="77" fill="#94a3b8" font-size="8" class="mono" text-anchor="middle">Time Delay Integration 초저잡음 감지</text>
+          </g>
+
+          <!-- 4. Wafer with Nanoscale Defect -->
+          <g onclick="selectPart('bbp', 4)" id="bbp-part-4" class="node-interactive">
+            <rect x="110" y="220" width="320" height="25" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="1.8"/>
+            <circle cx="270" cy="220" r="5" fill="#ef4444" class="animate-ping"/>
+            <text x="270" y="237" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">
+              ④ 300mm 웨이퍼 (10nm 나노 킬러 결함 포착)
+            </text>
+          </g>
+
+          <!-- 5. AI Die-to-Die Inspection Engine -->
+          <g onclick="selectPart('bbp', 5)" id="bbp-part-5" class="node-interactive">
+            <rect x="90" y="280" width="360" height="60" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+            <text x="270" y="308" fill="#c084fc" font-size="12" font-weight="extrabold" text-anchor="middle">
+              ⑤ 딥러닝 다이-투-다이 (Die-to-Die) 비교 엔진
+            </text>
+            <text x="270" y="326" fill="#cbd5e1" font-size="9" class="mono" text-anchor="middle">
+              인접 정상 패턴과 나노 초 단위 실시간 차감 비교로 허위 알람 0% 억제
+            </text>
+          </g>
+        </svg>
+
+        <!-- 2. e-Beam Review SVG (Hidden by default) -->
+        <svg id="svg-ebeam" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10 hidden">
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#09111c" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Multi-electron Gun Column -->
+          <g onclick="selectPart('ebeam', 1)" id="ebeam-part-1" class="node-interactive active">
+            <rect x="140" y="40" width="260" height="38" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="63" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 다중 전자총 (Multi-eBeam Gun) 칼럼
+            </text>
+          </g>
+
+          <!-- 2. Electromagnetic Deflection Lenses -->
+          <g onclick="selectPart('ebeam', 2)" id="ebeam-part-2" class="node-interactive">
+            <rect x="160" y="105" width="220" height="40" rx="6" fill="#334155" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="270" y="130" fill="#e2e8f0" font-size="10" font-weight="bold" text-anchor="middle">
+              ② 전자기장 초점 및 편향 렌즈계
+            </text>
+          </g>
+
+          <!-- 3. Electron Beam Scanning Lines -->
+          <g stroke="#38bdf8" stroke-width="2" class="pulse-laser">
+            <line x1="230" y1="145" x2="250" y2="220"/>
+            <line x1="270" y1="145" x2="270" y2="220"/>
+            <line x1="310" y1="145" x2="290" y2="220"/>
+          </g>
+
+          <!-- 4. Target Defect 3D SEM Imaging -->
+          <g onclick="selectPart('ebeam', 3)" id="ebeam-part-3" class="node-interactive">
+            <rect x="120" y="220" width="300" height="40" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
+            <text x="270" y="244" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">
+              ③ 광학 검사 좌표 1나노 3D 입체 결함 이미지 획득
+            </text>
+          </g>
+
+          <!-- 5. Automatic Defect Classification -->
+          <g onclick="selectPart('ebeam', 4)" id="ebeam-part-4" class="node-interactive">
+            <rect x="100" y="285" width="340" height="45" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+            <text x="270" y="312" fill="#c084fc" font-size="11" font-weight="bold" text-anchor="middle">
+              ④ 자동 결함 분류 (ADC · 파티클 / 브릿지 / 오픈 판별)
+            </text>
+          </g>
+        </svg>
+
+        <!-- 3. Archer Overlay SVG (Hidden by default) -->
+        <svg id="svg-overlay" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10 hidden">
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#070e17" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Archer Imaging Optics -->
+          <g onclick="selectPart('overlay', 1)" id="overlay-part-1" class="node-interactive active">
+            <rect x="140" y="45" width="260" height="40" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="70" fill="#a5f3fc" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 고해상도 오버레이 이미징 광학계
+            </text>
+          </g>
+
+          <!-- 2. Dual Pattern Alignment Target -->
+          <g onclick="selectPart('overlay', 2)" id="overlay-part-2" class="node-interactive">
+            <rect x="110" y="125" width="320" height="90" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+            <rect x="180" y="145" width="80" height="50" fill="#0284c7" stroke="#38bdf8"/>
+            <rect x="280" y="145" width="80" height="50" fill="#a855f7" stroke="#c084fc"/>
+            <text x="270" y="140" fill="#fef08a" font-size="10" font-weight="bold" text-anchor="middle">
+              ② 상부 레이어 vs 하부 레이어 정합 마크 비교
+            </text>
+          </g>
+
+          <!-- 3. Nanometer Runout & Feedback -->
+          <g onclick="selectPart('overlay', 3)" id="overlay-part-3" class="node-interactive">
+            <rect x="90" y="255" width="360" height="65" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+            <text x="270" y="285" fill="#34d399" font-size="12" font-weight="extrabold" text-anchor="middle">
+              ③ 오버레이 편차 계산 및 스캐너 런아웃(Runout) 보정
+            </text>
+            <text x="270" y="303" fill="#cbd5e1" font-size="9" class="mono" text-anchor="middle">
+              노광기 스테이지 및 레티클 마스크 틸팅 실시간 피드백
+            </text>
+          </g>
+        </svg>
+
+      </div>
+
+      <!-- Right Detailed Inspector Panel (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-900/95 rounded-xl p-4 border border-slate-800 flex flex-col justify-between shadow-2xl">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+            <span id="detail-tag" class="mono text-[11px] font-bold text-cyan-400 bg-cyan-950/80 px-2.5 py-1 rounded border border-cyan-800/80">
+              KLA BBP 01
+            </span>
+            <span id="detail-badge" class="text-xs text-amber-300 font-semibold bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800/60">
+              연속 스펙트럼 광원
+            </span>
+          </div>
+
+          <h3 id="detail-title" class="text-base font-extrabold text-white mb-2 leading-snug">
+            레이저 유도 플라즈마 (LSP) 광원
+          </h3>
+
+          <p id="detail-desc" class="text-xs text-slate-300 leading-relaxed mb-4">
+            고압 크세논 가스에 레이저를 쏘아 지속적인 고온 플라즈마를 유지함으로써 190nm에서 450nm까지의 초광대역 빛을 방출합니다. 다양한 박막 재질에 맞는 최적의 파장을 선택하여 10나노미터 이하의 미세 결함을 밝혀냅니다.
+          </p>
+
+          <div class="space-y-2.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800/80 text-xs">
+            <div>
+              <span class="text-slate-400 font-semibold">엔지니어링 메커니즘:</span>
+              <p id="detail-spec" class="text-slate-200 mt-0.5">
+                광학 필터를 통한 파장 튜닝 및 초고휘도 연속 광량 유지.
+              </p>
+            </div>
+            <div>
+              <span class="text-slate-400 font-semibold">양산 해결 과제:</span>
+              <p id="detail-challenge" class="text-emerald-400 mt-0.5">
+                초고속 스캔 중 웨이퍼 패턴 표면 반사광에 의한 센서 포화(Saturation) 방지.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+          <span>도면 요소를 클릭하면 계측 메커니즘이 표시됩니다.</span>
+          <span class="mono text-cyan-400 font-bold">KLA USA</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const techData = {
+      bbp: {
+        title: "1. 39xx/29xx · 광대역 플라즈마(BBP) 광학 결함 검사기",
+        watermark: "KLA 39XX · BROADBAND PLASMA OPTICAL INSPECTION",
+        parts: {
+          1: { tag: "KLA BBP 01", badge: "연속 스펙트럼 광원", title: "레이저 유도 플라즈마 (LSP) 광원", desc: "고압 가스 챔버에 레이저를 집중시켜 고온 플라즈마를 발생시키고 190~450nm의 연속 DUV/가시광 광원을 안정적으로 공급합니다.", spec: "고휘도 멀티 파장 출력 제어.", challenge: "광원 플리커(Flicker) 노이즈 억제 및 챔버 윈도우 수명 연장." },
+          2: { tag: "KLA BBP 02", badge: "명시야/암시야 듀얼", title: "하이브리드 대물렌즈계", desc: "패턴 표면에서 반사되는 빛(명시야)과 결함 모서리에서 산란되는 빛(암시야)을 한 번에 모아 초고해상도로 렌더링합니다.", spec: "수차 보정 광학 렌즈 어셈블리.", challenge: "다층 금속 배선의 난반사 잡음 제거." },
+          3: { tag: "KLA BBP 03", badge: "초당 수십 GB 전송", title: "초고속 TDI 광학 센서", desc: "웨이퍼가 고속으로 이동하는 동안 노출 시간을 동기화하여 지연 적분함으로써 어두운 나노 결함 신호를 밝고 뚜렷하게 증폭합니다.", spec: "초저잡음 백사이드 일루미네이션 센서.", challenge: "초고속 데이터 처리 버퍼 병목 현상 차단." },
+          4: { tag: "KLA BBP 04", badge: "10nm 나노 킬러 결함", title: "웨이퍼 결함 감지 지점", desc: "회로 선폭보다 작은 10나노급 파티클, 패턴 단선, 브릿지 불량을 웨이퍼 전수 조사하여 수율 저하를 선제적으로 포착합니다.", spec: "감도 7nm 이하 극초미세 감지.", challenge: "공정 거칠기에 의한 허위 결함 신호 필터링." },
+          5: { tag: "KLA BBP 05", badge: "AI 실시간 패턴 차감", title: "다이-투-다이 (Die-to-Die) 비교 엔진", desc: "인접한 동일 다이 이미지와 나노초 단위로 픽셀을 정밀 차감하여 실제 회로 결함만 붉은색 맵으로 추출합니다.", spec: "딥러닝 패턴 인식 가속기 탑재.", challenge: "웨이퍼 뒤틀림(Warpage)에 의한 오정렬 자동 보정." }
+        }
+      },
+      ebeam: {
+        title: "2. e-Beam · 다중 전자빔 결함 리뷰 및 자동 분류기",
+        watermark: "KLA E-BEAM · MULTI-COLUMN DEFECT REVIEW",
+        parts: {
+          1: { tag: "EBEAM 01", badge: "다중 전자빔", title: "다중 전자총 (Multi-eBeam) 칼럼", desc: "수십 개의 전자총에서 방출된 전자빔을 동시에 쏘아 나노미터 단위의 고해상도 전자현미경(SEM) 이미지를 고속 캡처합니다.", spec: "전자빔 전류 밀도 및 수직 지향성 제어.", challenge: "전자 간 반발력(Boersch Effect)에 의한 빔 퍼짐 억제." },
+          2: { tag: "EBEAM 02", badge: "초점 편향 제어", title: "전자기장 편향 렌즈계", desc: "정전 및 자기 렌즈를 사용해 전자빔을 수 나노미터 크기로 집속하고 결함 위치로 신속하게 편향시킵니다.", spec: "피코초 단위 고속 정전 편향기.", challenge: "웨이퍼 대전(Charging) 현상에 의한 빔 경로 왜곡 방지." },
+          3: { tag: "EBEAM 03", badge: "3D 나노 SEM 영상", title: "결함 형상 3D 입체 획득", desc: "광학 검사기에서 넘겨받은 불량 좌표로 초고속 이동하여 결함의 깊이, 높이, 단면 형상을 1나노 해상도로 촬영합니다.", spec: "이차 전자(SE) 및 후방 산란 전자(BSE) 듀얼 검출.", challenge: "고에너지 전자에 의한 초미세 감광막 패턴 손상 방지." },
+          4: { tag: "EBEAM 04", badge: "인공지능 분류", title: "자동 결함 분류 (ADC Engine)", desc: "촬영된 결함 이미지를 인공지능이 즉각 분석하여 파티클, 패턴 브릿지, 빈 공간(Void) 등 불량 종류를 99% 신뢰도로 분류합니다.", spec: "대규모 반도체 불량 이미지 딥러닝 모델.", challenge: "새로운 불량 형태 출현 시 능동적 자가 학습." }
+        }
+      },
+      overlay: {
+        title: "3. Archer™ · 층간 오버레이 정밀 계측 시스템",
+        watermark: "KLA ARCHER · SUB-NANOMETER OVERLAY METROLOGY",
+        parts: {
+          1: { tag: "OVERLAY 01", badge: "나노 이미징", title: "고해상도 오버레이 이미징 광학계", desc: "상부 공정 층과 하부 공정 층의 미세 정렬 마크를 높은 콘트라스트로 캡처하여 오차를 계산합니다.", spec: "수차 제로 광학 렌즈계.", challenge: "투명 절연막 및 불투명 금속막 간의 초점 심도 불일치 극복." },
+          2: { tag: "OVERLAY 02", badge: "정합 마크 비교", title: "상하층 정합 마크 (Box-in-Box / AIM)", desc: "기판에 새겨진 마이크론 크기의 동심 사각형 또는 격자 마크의 중심 위치를 정밀 측정하여 빗나간 거리를 산출합니다.", spec: "0.1nm 미세 오차 측정 재현성.", challenge: "CMP 공정에 의한 마크 비대칭 왜곡 보정." },
+          3: { tag: "OVERLAY 03", badge: "실시간 스캐너 피드백", title: "스캐너 런아웃(Runout) 보정 엔진", desc: "웨이퍼의 열팽창, 회전, 이동 오차를 계산하여 노광 스캐너로 실시간 전송해 다음 샷(Shot)을 즉시 보정합니다.", spec: "고차 오버레이(High-Order Overlay) 왜곡 보정 알고리즘.", challenge: "3nm 이하 첨단 공정의 층간 정합성 100% 보장." }
+        }
+      }
+    };
+
+    function switchTech(mode) {
+      document.querySelectorAll("#btn-bbp, #btn-ebeam, #btn-overlay").forEach(b => {
+        b.className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+      });
+      const btn = document.getElementById("btn-" + mode);
+      if (btn) btn.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md";
+
+      document.getElementById("svg-bbp").classList.toggle("hidden", mode !== "bbp");
+      document.getElementById("svg-ebeam").classList.toggle("hidden", mode !== "ebeam");
+      document.getElementById("svg-overlay").classList.toggle("hidden", mode !== "overlay");
+
+      document.getElementById("view-title").textContent = techData[mode].title;
+      document.getElementById("canvas-watermark").textContent = techData[mode].watermark;
+
+      selectPart(mode, 1);
+    }
+
+    function selectPart(tech, partId) {
+      const currentSvg = document.getElementById("svg-" + tech);
+      currentSvg.querySelectorAll(".node-interactive").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(tech + "-part-" + partId);
+      if (target) target.classList.add("active");
+
+      const data = techData[tech].parts[partId];
+      if (!data) return;
+
+      document.getElementById("detail-tag").textContent = data.tag;
+      document.getElementById("detail-badge").textContent = data.badge;
+      document.getElementById("detail-title").textContent = data.title;
+      document.getElementById("detail-desc").textContent = data.desc;
+      document.getElementById("detail-spec").textContent = data.spec;
+      document.getElementById("detail-challenge").textContent = data.challenge;
+    }
+
+    function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const mode = urlParams.get('mode') || 'bbp';
+      if (['bbp', 'ebeam', 'overlay'].includes(mode)) {
+        switchTech(mode);
+      } else {
+        switchTech('bbp');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data) {
+        const mode = event.data.mode || (event.data.type === 'switchKlaTech' ? event.data.mode : null);
+        if (mode && ['bbp', 'ebeam', 'overlay'].includes(mode)) {
+          switchTech(mode);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

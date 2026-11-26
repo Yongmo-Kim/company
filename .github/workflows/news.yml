@@ -1,0 +1,35 @@
+name: Refresh company news
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '2,32,47 0-6 * * 1-5'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages-news
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch news
+        shell: pwsh
+        run: ./scripts/update-news.ps1
+      - name: Fetch stock prices
+        shell: pwsh
+        run: ./scripts/update-quotes.ps1
+      - name: Stage static files
+        run: |
+          mkdir public
+          cp style.css app.js packaging-assembly.js hbm-assembly.js packaging.js oxidation.js photolithography.js etching.js deposition-implantation.js metal-interconnect.js eds.js wafer-manufacturing.js equipment-data.js news-data.js probe-diagram.html hbm-reference.png public/
+          cp index.html public/
+          cp equipment-quotes.js public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4

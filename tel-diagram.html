@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body { font-family: "Pretendard Variable", -apple-system, sans-serif; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .glass-card { background: radial-gradient(130% 130% at 50% 0%, rgba(13, 22, 38, 0.94) 0%, rgba(6, 10, 20, 0.98) 100%); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+    .node-interactive { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
+    .node-interactive:hover { filter: brightness(1.25) drop-shadow(0 0 10px rgba(0, 242, 254, 0.6)); }
+    .node-interactive.active rect, .node-interactive.active path, .node-interactive.active circle { stroke: #00f2fe !important; stroke-width: 2.5px !important; }
+    .pulse-spin { animation: spinFluid 3s linear infinite; }
+    @keyframes spinFluid { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-transparent text-slate-100 antialiased p-2 md:p-3 select-none overflow-hidden">
+  
+  <div class="glass-card rounded-2xl p-4 md:p-5 shadow-2xl max-w-6xl mx-auto border border-cyan-500/30 relative">
+    
+    <!-- Top Engineering Header -->
+    <div class="flex flex-wrap items-center justify-between border-b border-slate-800/80 pb-3 mb-3 gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="mono text-[10px] tracking-wider text-cyan-300 uppercase font-bold bg-cyan-950/90 px-2 py-0.5 rounded border border-cyan-700/60">
+              TEL 트랙 및 식각 개념도 · 축척 없음
+            </span>
+            <span class="mono text-xs text-slate-400">Tokyo Electron 핵심 3대 기술</span>
+          </div>
+          <h2 id="view-title" class="text-lg md:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            1. CLEAN TRACK LITHIUS Pro™ Z · 감광액 도포 & 현상 트랙
+          </h2>
+        </div>
+      </div>
+
+      <div id="diagram-mode-controls" class="hidden gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shadow-inner">
+        <button id="btn-track" onclick="switchTech('track')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md">LITHIUS 코터/디벨로퍼</button>
+        <button id="btn-cryo" onclick="switchTech('cryo')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">극저온 식각</button>
+        <button id="btn-furnace" onclick="switchTech('furnace')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">세정 & 열처리</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      
+      <!-- Vector CAD Schematic (Left 7 cols) -->
+      <div class="lg:col-span-7 bg-[#040711] rounded-xl p-3 border border-slate-800/90 relative flex flex-col items-center justify-center overflow-hidden min-h-[440px] shadow-inner">
+        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-25 pointer-events-none"></div>
+        <div id="canvas-watermark" class="absolute top-2.5 left-3 mono text-[10px] text-cyan-400/80 font-bold tracking-widest pointer-events-none">
+          LITHIUS PRO Z · COATER & DEVELOPER SYSTEM
+        </div>
+
+        <!-- 1. Track Coater/Developer SVG -->
+        <svg id="svg-track" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10">
+          <defs>
+            <linearGradient id="prLiquid" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#080e1a" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Spin Coater PR Dispense Nozzle -->
+          <g onclick="selectPart('track', 1)" id="track-part-1" class="node-interactive active">
+            <path d="M250 40 V100" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="250" cy="115" r="4" fill="#fde047" class="animate-bounce"/>
+            <rect x="170" y="45" width="160" height="30" rx="4" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="250" y="65" fill="#fef08a" font-size="10" font-weight="bold" text-anchor="middle">
+              ① 극미세 감광액(PR) 분사 노즐
+            </text>
+          </g>
+
+          <!-- 2. High Speed Air-Bearing Spin Chuck -->
+          <g onclick="selectPart('track', 2)" id="track-part-2" class="node-interactive">
+            <rect x="120" y="140" width="260" height="15" rx="3" fill="#0284c7" stroke="#38bdf8" stroke-width="1.8"/>
+            <rect x="180" y="158" width="140" height="35" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.8"/>
+            <text x="250" y="151" fill="#ffffff" font-size="9" font-weight="bold" text-anchor="middle">
+              ② 300mm 웨이퍼 표면 나노 박막 형성
+            </text>
+            <text x="250" y="180" fill="#cbd5e1" font-size="10" font-weight="bold" text-anchor="middle">
+              에어베어링 고속 스핀 척 (4,000 RPM)
+            </text>
+          </g>
+
+          <!-- 3. Precision Hotplate (Bake Module) -->
+          <g onclick="selectPart('track', 3)" id="track-part-3" class="node-interactive">
+            <rect x="80" y="225" width="340" height="50" rx="6" fill="#b91c1c" opacity="0.85" stroke="#f87171" stroke-width="2"/>
+            <text x="250" y="248" fill="#ffffff" font-size="11" font-weight="extrabold" text-anchor="middle">
+              ③ 정밀 열판 베이크 모듈 (PEB Hotplate)
+            </text>
+            <text x="250" y="263" fill="#fecaca" font-size="8" class="mono" text-anchor="middle">
+              웨이퍼 전면 ±0.03°C 극초정밀 온도 균일도 제어
+            </text>
+          </g>
+
+          <!-- 4. Developer Nozzle (Puddle Develop) -->
+          <g onclick="selectPart('track', 4)" id="track-part-4" class="node-interactive">
+            <rect x="90" y="295" width="320" height="45" rx="6" fill="#0f172a" stroke="#a855f7" stroke-width="2"/>
+            <text x="250" y="322" fill="#c084fc" font-size="11" font-weight="bold" text-anchor="middle">
+              ④ 무충격 퍼들 현상 노즐 (Puddle Developer)
+            </text>
+          </g>
+        </svg>
+
+        <!-- 2. Cryo Etch SVG (Hidden by default) -->
+        <svg id="svg-cryo" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10 hidden">
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#030712" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Fast Gas Switching Manifold -->
+          <g onclick="selectPart('cryo', 1)" id="cryo-part-1" class="node-interactive active">
+            <rect x="130" y="45" width="280" height="40" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="70" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 초고속 가스 스위칭 매니폴드 (밀리초 단위)
+            </text>
+          </g>
+
+          <!-- 2. Cryogenic Plasma Discharge -->
+          <g onclick="selectPart('cryo', 2)" id="cryo-part-2" class="node-interactive">
+            <rect x="80" y="110" width="380" height="90" rx="8" fill="#1e3a8a" opacity="0.85" stroke="#3b82f6" stroke-width="2"/>
+            <text x="270" y="150" fill="#ffffff" font-size="13" font-weight="extrabold" text-anchor="middle">
+              ② 영하 80°C(-80°C) 극저온 플라즈마 방전 영역
+            </text>
+            <text x="270" y="170" fill="#bfdbfe" font-size="9" class="mono" text-anchor="middle">
+              기체 분자의 측벽 흡착 방지 · 식각 속도 3배 이상 혁신
+            </text>
+          </g>
+
+          <!-- 3. Deep 400-layer 3D NAND Channel Hole -->
+          <g onclick="selectPart('cryo', 3)" id="cryo-part-3" class="node-interactive">
+            <rect x="120" y="225" width="300" height="40" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
+            <text x="270" y="248" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">
+              ③ 차세대 400단 이상 V-NAND 초심도 채널홀
+            </text>
+          </g>
+
+          <!-- 4. Cryo Helium Cooled ESC -->
+          <g onclick="selectPart('cryo', 4)" id="cryo-part-4" class="node-interactive">
+            <rect x="100" y="285" width="340" height="45" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.8"/>
+            <text x="270" y="312" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">
+              ④ 액체 질소 / 헬륨 극저온 냉각 척
+            </text>
+          </g>
+        </svg>
+
+        <!-- 3. Furnace & Clean SVG (Hidden by default) -->
+        <svg id="svg-furnace" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10 hidden">
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Vertical Furnace Quartz Tube -->
+          <g onclick="selectPart('furnace', 1)" id="furnace-part-1" class="node-interactive active">
+            <rect x="130" y="45" width="280" height="40" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="70" fill="#fde047" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 수직형 석영 튜브로 (Vertical Quartz Furnace)
+            </text>
+          </g>
+
+          <!-- 2. 100-wafer Batch Ladder -->
+          <g onclick="selectPart('furnace', 2)" id="furnace-part-2" class="node-interactive">
+            <rect x="160" y="105" width="220" height="110" rx="6" fill="#334155" stroke="#f59e0b" stroke-width="1.8"/>
+            <text x="270" y="155" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">
+              ② 100장 동시 열처리 석영 보트 (Quartz Boat)
+            </text>
+            <text x="270" y="172" fill="#cbd5e1" font-size="9" class="mono" text-anchor="middle">
+              고온 산화, 질화 및 옹스트롬 ALD 원자층 증착
+            </text>
+          </g>
+
+          <!-- 3. Single Wafer Chemical Clean Chamber -->
+          <g onclick="selectPart('furnace', 3)" id="furnace-part-3" class="node-interactive">
+            <rect x="100" y="245" width="340" height="60" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+            <text x="270" y="275" fill="#34d399" font-size="12" font-weight="extrabold" text-anchor="middle">
+              ③ 매엽식(Single-Wafer) 화학 약액 정밀 세정기
+            </text>
+            <text x="270" y="293" fill="#cbd5e1" font-size="9" class="mono" text-anchor="middle">
+              황산(SPM), DHF 약액으로 식각 후 잔류 이물질 100% 박리
+            </text>
+          </g>
+        </svg>
+
+      </div>
+
+      <!-- Right Detailed Inspector Panel (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-900/95 rounded-xl p-4 border border-slate-800 flex flex-col justify-between shadow-2xl">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+            <span id="detail-tag" class="mono text-[11px] font-bold text-cyan-400 bg-cyan-950/80 px-2.5 py-1 rounded border border-cyan-800/80">
+              TEL TRACK 01
+            </span>
+            <span id="detail-badge" class="text-xs text-amber-300 font-semibold bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800/60">
+              나노 액적 정밀 분사
+            </span>
+          </div>
+
+          <h3 id="detail-title" class="text-base font-extrabold text-white mb-2 leading-snug">
+            초미세 감광액(PR) 분사 노즐 & 스핀 코터
+          </h3>
+
+          <p id="detail-desc" class="text-xs text-slate-300 leading-relaxed mb-4">
+            고가의 감광액 방울을 웨이퍼 중심부에 극소량 토출한 뒤, 4,000 RPM으로 고속 회전시켜 원심력으로 나노미터 두께의 균일한 박막을 형성합니다. ASML EUV 노광기와 직결되어 전 세계 90% 이상의 첨단 노광 트랙을 독점하고 있습니다.
+          </p>
+
+          <div class="space-y-2.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800/80 text-xs">
+            <div>
+              <span class="text-slate-400 font-semibold">엔지니어링 메커니즘:</span>
+              <p id="detail-spec" class="text-slate-200 mt-0.5">
+                액체 감광액 점도 및 회전 가속도 제어로 박막 두께 편차 0.2nm 이내 제어.
+              </p>
+            </div>
+            <div>
+              <span class="text-slate-400 font-semibold">양산 해결 과제:</span>
+              <p id="detail-challenge" class="text-emerald-400 mt-0.5">
+                웨이퍼 엣지 비드(Edge Bead) 불필요한 PR 완벽 세정 및 도포 중 미세 기포 0건 달성.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+          <span>도면 요소를 클릭하면 트랙 메커니즘이 표시됩니다.</span>
+          <span class="mono text-cyan-400 font-bold">TOKYO ELECTRON JAPAN</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const techData = {
+      track: {
+        title: "1. CLEAN TRACK LITHIUS Pro™ Z · 감광액 도포 & 현상 트랙",
+        watermark: "LITHIUS PRO Z · COATER & DEVELOPER SYSTEM",
+        parts: {
+          1: { tag: "TEL TRACK 01", badge: "나노 액적 정밀 분사", title: "감광액 분사 노즐 & 서보 모터계", desc: "고가의 감광액(PR) 토출량을 마이크로리터(μL) 단위로 초정밀 계량하여 웨이퍼 정중앙에 무진동 분사합니다.", spec: "서보 모터 기반 노즐 궤적 추적.", challenge: "노즐 끝단 감광액 굳음 및 미세 입자 오염 원천 차단." },
+          2: { tag: "TEL TRACK 02", badge: "초고속 원심 박막화", title: "에어베어링 스핀 척 (Spin Chuck)", desc: "기계식 접촉 없이 공기로 지지되는 에어베어링을 적용해 분당 4,000회 이상 회전하며 웨이퍼 표면에 균일한 나노 피막을 형성합니다.", spec: "회전 진동 0.01 마이크론 이하 억제.", challenge: "공기 와류(Turbulence)에 의한 방사형 줄무늬(Striation) 결함 0% 제거." },
+          3: { tag: "TEL TRACK 03", badge: "±0.03°C 초균일 베이크", title: "PEB 정밀 열판 (Hotplate) 모듈", desc: "노광 후 감광막 내부의 산(Acid)이 확산되는 온도를 웨이퍼 전면에서 ±0.03도 오차 이내로 제어해 패턴 선폭(CD) 균일도를 결정합니다.", spec: "수십 개 독립 열선 존 개별 PID 제어.", challenge: "급속 가열 시 웨이퍼 휨 현상 방지." },
+          4: { tag: "TEL TRACK 04", badge: "패턴 쓰러짐 방지", title: "무충격 퍼들 현상 노즐 (Developer)", desc: "빛을 받은 영역의 감광액을 화학 약액으로 녹여낼 때, 물리적 충격 없이 부드럽게 약액을 덮어 나노 패턴 쓰러짐을 막습니다.", spec: "와류 없는 슬릿(Slit) 노즐 공급.", challenge: "현상 잔여물(Scum)에 의한 브릿지 불량 100% 세정." }
+        }
+      },
+      cryo: {
+        title: "2. 극저온(Cryo) 고속 플라즈마 식각 플랫폼",
+        watermark: "TEL CRYO ETCH · HIGH-SPEED ULTRA-DEEP ETCHING",
+        parts: {
+          1: { tag: "TEL CRYO 01", badge: "초고속 가스 스위칭", title: "고속 펄스 가스 매니폴드", desc: "밀리초 단위로 가스 조성을 바꾸며 식각과 보호막 형성을 번갈아 수행해 홀이 깊어져도 속도가 느려지지 않습니다.", spec: "고속 피에조 밸브 응답 속도 5ms.", challenge: "가스 혼합실 압력 헌팅 방지." },
+          2: { tag: "TEL CRYO 02", badge: "영하 80도 극한 냉각", title: "극저온 플라즈마 방전 영역", desc: "영하 80도의 극저온 환경에서 식각 가스가 홀 측벽에 흡착되지 않도록 하여 식각 속도를 상온 대비 3배 이상 끌어올립니다.", spec: "초저온 플라즈마 화학 반응 제어.", challenge: "저온 상태에서 부산물 응고에 의한 챔버 내벽 코팅 방지." },
+          3: { tag: "TEL CRYO 03", badge: "400단 초심도 가공", title: "차세대 V-NAND 초심도 채널홀", desc: "400단 이상의 극단적인 두께를 갖는 산화막/질화막 샌드위치 구조를 수직 직진으로 뚫어내는 TEL의 독보적 차세대 무기입니다.", spec: "식각 속도 3배 가속 및 종횡비 100:1 극복.", challenge: "홀 바닥면 꼬임(Twisting) 방지." },
+          4: { tag: "TEL CRYO 04", badge: "액체 질소 냉각 척", title: "극저온 헬륨 냉각 정전척", desc: "웨이퍼 이면에 헬륨 가스를 순환시키고 액체 질소 냉매로 웨이퍼 온도를 영하 80도로 정확하게 묶어둡니다.", spec: "초저온 세라믹 ESC 내구성 보증.", challenge: "웨이퍼 착탈 시 결로 및 열 충격 균열 방지." }
+        }
+      },
+      furnace: {
+        title: "3. 배치식 튜브로(Furnace) & 매엽식 화학 세정기",
+        watermark: "TEL FURNACE & CLEAN · ATOMIC LEVEL SURFACE CONTROL",
+        parts: {
+          1: { tag: "TEL FURNACE 01", badge: "수직형 석영 튜브", title: "고온 수직 튜브로 (Vertical Furnace)", desc: "진공 차폐된 석영관 내부에서 1,000°C 이상의 고온 열처리를 수행하여 실리콘 표면 산화막 및 원자층 박막(ALD)을 형성합니다.", spec: "초고순도 합성 석영 튜브 챔버.", challenge: "중금속 오염 제로(0) 및 열 방사 균일도 유지." },
+          2: { tag: "TEL FURNACE 02", badge: "100장 동시 처리", title: "100매 대용량 석영 보트", desc: "웨이퍼 100장을 한 번에 탑재하여 대량 양산 생산성을 극대화하며 웨이퍼 간 막두께 편차를 1% 미만으로 관리합니다.", spec: "로봇 기반 무진동 웨이퍼 이송.", challenge: "보트 상하부 온도 구배 보정." },
+          3: { tag: "TEL FURNACE 03", badge: "매엽식 약액 박리", title: "고효율 단일 웨이퍼 화학 세정기", desc: "웨이퍼 한 장씩 고속 회전시키며 황산, 불산 등의 화학 약액을 분사하여 전공정 식각 후 남은 찌꺼기를 원자 단위로 씻어냅니다.", spec: "초순수 메가소닉(Megasonic) 초음파 세정.", challenge: "미세 패턴 손상 없는 고효율 파티클 제거율 99.9%." }
+        }
+      }
+    };
+
+    function switchTech(mode) {
+      document.querySelectorAll("#btn-track, #btn-cryo, #btn-furnace").forEach(b => {
+        b.className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+      });
+      const btn = document.getElementById("btn-" + mode);
+      if (btn) btn.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md";
+
+      document.getElementById("svg-track").classList.toggle("hidden", mode !== "track");
+      document.getElementById("svg-cryo").classList.toggle("hidden", mode !== "cryo");
+      document.getElementById("svg-furnace").classList.toggle("hidden", mode !== "furnace");
+
+      document.getElementById("view-title").textContent = techData[mode].title;
+      document.getElementById("canvas-watermark").textContent = techData[mode].watermark;
+
+      selectPart(mode, 1);
+    }
+
+    function selectPart(tech, partId) {
+      const currentSvg = document.getElementById("svg-" + tech);
+      currentSvg.querySelectorAll(".node-interactive").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(tech + "-part-" + partId);
+      if (target) target.classList.add("active");
+
+      const data = techData[tech].parts[partId];
+      if (!data) return;
+
+      document.getElementById("detail-tag").textContent = data.tag;
+      document.getElementById("detail-badge").textContent = data.badge;
+      document.getElementById("detail-title").textContent = data.title;
+      document.getElementById("detail-desc").textContent = data.desc;
+      document.getElementById("detail-spec").textContent = data.spec;
+      document.getElementById("detail-challenge").textContent = data.challenge;
+    }
+
+    function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const mode = urlParams.get('mode') || 'track';
+      if (['track', 'cryo', 'furnace'].includes(mode)) {
+        switchTech(mode);
+      } else {
+        switchTech('track');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data) {
+        const mode = event.data.mode || (event.data.type === 'switchTelTech' ? event.data.mode : null);
+        if (mode && ['track', 'cryo', 'furnace'].includes(mode)) {
+          switchTech(mode);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

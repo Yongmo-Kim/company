@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body { font-family: "Pretendard Variable", -apple-system, sans-serif; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .funnel-pulse { stroke-dasharray: 6 3; animation: flowSignal 1.2s linear infinite; }
+    @keyframes flowSignal { to { stroke-dashoffset: -18; } }
+    .spark-touch { animation: sparkAnim 1.6s ease-in-out infinite alternate; }
+    @keyframes sparkAnim { 0% { opacity: 0.3; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.3); } }
+    .layer-node { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
+    .layer-node:hover { filter: brightness(1.25) drop-shadow(0 0 12px rgba(0, 242, 254, 0.5)); }
+    .layer-node.active rect, .layer-node.active polygon { stroke: #00f2fe !important; stroke-width: 2.2px !important; }
+    .glass-card { background: radial-gradient(130% 130% at 50% 0%, rgba(13, 22, 38, 0.94) 0%, rgba(6, 10, 20, 0.98) 100%); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+  </style>
+</head>
+<body class="bg-transparent text-slate-100 antialiased p-2 md:p-3 select-none overflow-hidden">
+  
+  <div class="glass-card rounded-2xl p-4 md:p-6 shadow-2xl max-w-6xl mx-auto border border-cyan-500/30 relative">
+    
+    <!-- Top Engineering Header -->
+    <div class="flex flex-wrap items-center justify-between border-b border-slate-800/80 pb-3 mb-4 gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="mono text-[10px] tracking-wider text-cyan-300 uppercase font-bold bg-cyan-950/90 px-2 py-0.5 rounded border border-cyan-700/60">
+              검사 하드웨어 구조 개념도 · 축척 없음
+            </span>
+            <span class="mono text-xs text-slate-400">TSE 제품군 학습 자료</span>
+          </div>
+          <h2 id="header-title" class="text-lg md:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            웨이퍼 검사 · 프로브카드 구조 개념도
+          </h2>
+        </div>
+      </div>
+
+      <!-- Mode Switch Buttons -->
+      <div id="diagram-mode-controls" class="flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 shadow-inner">
+        <button id="btn-probe" onclick="setMode('probe')" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md">
+          🔬 웨이퍼 EDS 검사 (프로브카드)
+        </button>
+        <button id="btn-socket" onclick="setMode('socket')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">
+          📦 완제품 패키지 검사 (테스트 소켓)
+        </button>
+      </div>
+    </div>
+
+    <p class="mb-3 text-xs text-slate-300">
+      구조와 신호 경로를 보여 주는 학습용 개념도입니다. 색상, 부품 형상, 치수는 실제 TSE 모델의 사양을 나타내지 않습니다.
+      <a class="text-cyan-300 underline" href="https://kind.krx.co.kr/external/2026/03/18/000935/20260318004540/11011.htm" target="_blank" rel="noopener noreferrer">TSE 제31기 사업보고서</a>
+      · <a class="text-cyan-300 underline" href="https://kind.krx.co.kr/external/dst/irReference/17472/IR%20BOOK.pdf" target="_blank" rel="noopener noreferrer">프로브카드 공개 구조도</a>
+    </p>
+    <!-- Main Blueprint Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      
+      <!-- Ultra-Detailed Vector Schematic (Left 7.5 cols) -->
+      <div class="lg:col-span-7 bg-[#040711] rounded-xl p-3 border border-slate-800/90 relative flex flex-col items-center justify-center overflow-hidden min-h-[460px] shadow-inner">
+        
+        <!-- Blueprint HUD Grids & Watermark -->
+        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-25 pointer-events-none"></div>
+        <div class="absolute top-2.5 left-3 mono text-[10px] text-cyan-400/80 font-bold tracking-widest pointer-events-none">
+          PROBE CARD · NOT TO SCALE
+        </div>
+
+        <!-- SVG CAD Schematic Canvas -->
+        <svg id="svg-probe" viewBox="0 0 540 440" class="w-full h-auto max-h-[430px] relative z-10">
+          <defs>
+            <!-- Metallic PCB Glass Gradient -->
+            <linearGradient id="pcbGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#022c22"/>
+              <stop offset="20%" stop-color="#047857"/>
+              <stop offset="50%" stop-color="#10b981"/>
+              <stop offset="80%" stop-color="#047857"/>
+              <stop offset="100%" stop-color="#022c22"/>
+            </linearGradient>
+
+            <!-- Ceramic STO Satin Pearl Gradient -->
+            <linearGradient id="ceramicGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="40%" stop-color="#cbd5e1"/>
+              <stop offset="80%" stop-color="#94a3b8"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+
+            <!-- Gold ENIG Plating Gradient -->
+            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="40%" stop-color="#f59e0b"/>
+              <stop offset="80%" stop-color="#d97706"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+
+            <!-- Iridescent Silicon Wafer Mirror Gradient -->
+            <linearGradient id="waferGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1e1b4b"/>
+              <stop offset="18%" stop-color="#0284c7"/>
+              <stop offset="38%" stop-color="#10b981"/>
+              <stop offset="58%" stop-color="#9333ea"/>
+              <stop offset="78%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+
+            <!-- Drop Shadow Filter -->
+            <filter id="layerShadow" x="-10%" y="-10%" width="120%" height="130%">
+              <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.6"/>
+            </filter>
+            <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- ================= 1. TESTER HEAD ================= -->
+          <g onclick="selectLayer(1)" id="layer-1" class="layer-node">
+            <!-- Tester Housing Box -->
+            <rect x="35" y="15" width="470" height="32" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.5" filter="url(#layerShadow)"/>
+            <!-- Bevel Highlight -->
+            <line x1="45" y1="18" x2="495" y2="18" stroke="#475569" stroke-width="1"/>
+            <!-- Coaxial Pogo Terminals (Gold Plated) -->
+            <g fill="url(#goldGrad)">
+              <rect x="75" y="47" width="8" height="12" rx="1"/>
+              <rect x="135" y="47" width="8" height="12" rx="1"/>
+              <rect x="195" y="47" width="8" height="12" rx="1"/>
+              <rect x="266" y="47" width="8" height="12" rx="1"/>
+              <rect x="335" y="47" width="8" height="12" rx="1"/>
+              <rect x="395" y="47" width="8" height="12" rx="1"/>
+              <rect x="455" y="47" width="8" height="12" rx="1"/>
+            </g>
+            <text x="270" y="36" fill="#e2e8f0" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing="0.5">
+              1. 메인 테스터 인터페이스 (Tester Head)
+            </text>
+          </g>
+
+          <!-- ================= 2. PROBE CARD MAIN PCB ================= -->
+          <g onclick="selectLayer(2)" id="layer-2" class="layer-node">
+            <!-- Golden Contact Pads on Top of PCB -->
+            <g fill="url(#goldGrad)">
+              <rect x="73" y="59" width="12" height="4" rx="1"/>
+              <rect x="133" y="59" width="12" height="4" rx="1"/>
+              <rect x="193" y="59" width="12" height="4" rx="1"/>
+              <rect x="264" y="59" width="12" height="4" rx="1"/>
+              <rect x="333" y="59" width="12" height="4" rx="1"/>
+              <rect x="393" y="59" width="12" height="4" rx="1"/>
+              <rect x="453" y="59" width="12" height="4" rx="1"/>
+            </g>
+
+            <!-- Main PCB body -->
+            <rect x="20" y="63" width="500" height="50" rx="6" fill="url(#pcbGrad)" stroke="#34d399" stroke-width="1.8" filter="url(#layerShadow)"/>
+
+            <!-- High-Density Internal Micro-Via Layers (Cross-section traces) -->
+            <g stroke="#064e3b" stroke-width="1.2" opacity="0.85">
+              <line x1="40" y1="74" x2="500" y2="74" stroke-dasharray="8 4"/>
+              <line x1="40" y1="83" x2="500" y2="83" stroke-dasharray="16 6"/>
+              <line x1="40" y1="92" x2="500" y2="92" stroke-dasharray="12 4"/>
+              <line x1="40" y1="101" x2="500" y2="101" stroke-dasharray="20 8"/>
+            </g>
+
+            <!-- Vertical Plated Through-Hole Vias (PTH) -->
+            <g stroke="#f59e0b" stroke-width="2" stroke-linecap="round">
+              <line x1="79" y1="63" x2="110" y2="113"/>
+              <line x1="139" y1="63" x2="160" y2="113"/>
+              <line x1="199" y1="63" x2="210" y2="113"/>
+              <line x1="270" y1="63" x2="270" y2="113"/>
+              <line x1="339" y1="63" x2="330" y2="113"/>
+              <line x1="399" y1="63" x2="380" y2="113"/>
+              <line x1="459" y1="63" x2="430" y2="113"/>
+            </g>
+
+            <!-- Label & Spec Badge -->
+            <text x="270" y="87" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.8))">
+              2. 프로브카드 메인 PCB
+            </text>
+            <text x="270" y="103" fill="#a7f3d0" font-size="9" class="mono" text-anchor="middle">
+              테스터 신호와 전원을 프로브카드 안으로 전달
+            </text>
+          </g>
+
+          <!-- Golden Bottom Solder Bumps (Connecting PCB to STO) -->
+          <g fill="url(#goldGrad)">
+            <circle cx="110" cy="115" r="3"/>
+            <circle cx="160" cy="115" r="3"/>
+            <circle cx="210" cy="115" r="3"/>
+            <circle cx="270" cy="115" r="3"/>
+            <circle cx="330" cy="115" r="3"/>
+            <circle cx="380" cy="115" r="3"/>
+            <circle cx="430" cy="115" r="3"/>
+          </g>
+
+          <!-- ================= 3. STO SPACE TRANSFORMER (THE STAR) ================= -->
+          <g onclick="selectLayer(3)" id="layer-3" class="layer-node">
+            <!-- Chamfered Ceramic Prism Body (Precision Funnel) -->
+            <polygon points="90,118 450,118 360,230 180,230" fill="url(#ceramicGrad)" stroke="#e2e8f0" stroke-width="2" filter="url(#layerShadow)"/>
+
+            <!-- Top Bevel Highlight Edge -->
+            <line x1="95" y1="120" x2="445" y2="120" stroke="#ffffff" stroke-width="2"/>
+
+            <!-- Internal Redistribution Layers (RDL) Wiring Lines -->
+            <g stroke="#f59e0b" stroke-width="2.5" class="funnel-pulse">
+              <line x1="110" y1="118" x2="195" y2="230"/>
+              <line x1="160" y1="118" x2="225" y2="230"/>
+              <line x1="210" y1="118" x2="250" y2="230"/>
+              <line x1="270" y1="118" x2="270" y2="230" stroke="#00f2fe" stroke-width="3"/>
+              <line x1="330" y1="118" x2="290" y2="230"/>
+              <line x1="380" y1="118" x2="315" y2="230"/>
+              <line x1="430" y1="118" x2="345" y2="230"/>
+            </g>
+
+            <!-- Center Badge Plate -->
+            <rect x="165" y="152" width="210" height="34" rx="5" fill="#090d16" stroke="#00f2fe" stroke-width="1.5" filter="url(#neonGlow)"/>
+            <text x="270" y="169" fill="#00f2fe" font-size="12" font-weight="extrabold" text-anchor="middle">
+              ★ 3. STO 공간변환기 ★
+            </text>
+            <text x="270" y="181" fill="#94a3b8" font-size="9" class="mono" text-anchor="middle">
+              메인 PCB의 넓은 배선 간격과 미세 프로브 접점 연결
+            </text>
+            <text x="270" y="215" fill="#1e293b" font-size="10" font-weight="bold" text-anchor="middle">
+              [TSE 핵심 특허] 다층 저열팽창 세라믹 (MLC Core)
+            </text>
+          </g>
+
+          <!-- Dimension Measurement Callout (Right Side) -->
+          <g stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2" opacity="0.8">
+            <line x1="455" y1="118" x2="520" y2="118"/>
+            <line x1="365" y1="230" x2="520" y2="230"/>
+            <line x1="515" y1="118" x2="515" y2="230"/>
+          </g>
+          <text x="525" y="178" fill="#38bdf8" font-size="9" class="mono" font-weight="bold">
+            10:1 압축
+          </text>
+
+          <!-- ================= 4. MEMS CANTILEVER PROBE TIPS ================= -->
+          <g onclick="selectLayer(4)" id="layer-4" class="layer-node">
+            <!-- MEMS Substrate Mounting Head -->
+            <rect x="175" y="233" width="190" height="26" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <text x="270" y="250" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">
+              4. 프로브 헤드와 미세 접촉 팁
+            </text>
+
+            <!-- Precision Golden Micro-Cantilever Spring Needles -->
+            <g stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round">
+              <!-- Needle 1 -->
+              <path d="M 195 259 L 195 285 L 192 296"/>
+              <!-- Needle 2 -->
+              <path d="M 210 259 L 210 285 L 207 296"/>
+              <!-- Needle 3 -->
+              <path d="M 225 259 L 225 285 L 222 296"/>
+              <!-- Needle 4 -->
+              <path d="M 240 259 L 240 285 L 237 296"/>
+              <!-- Needle 5 (Center) -->
+              <path d="M 255 259 L 255 285 L 252 296"/>
+              <path d="M 270 259 L 270 285 L 270 296"/>
+              <path d="M 285 259 L 285 285 L 288 296"/>
+              <!-- Needle 6 -->
+              <path d="M 300 259 L 300 285 L 303 296"/>
+              <!-- Needle 7 -->
+              <path d="M 315 259 L 315 285 L 318 296"/>
+              <!-- Needle 8 -->
+              <path d="M 330 259 L 330 285 L 333 296"/>
+              <!-- Needle 9 -->
+              <path d="M 345 259 L 345 285 L 348 296"/>
+            </g>
+
+            <!-- Touchdown Contact Electric Spark Arcs -->
+            <g fill="#00f2fe" filter="url(#neonGlow)" class="spark-touch">
+              <circle cx="192" cy="296" r="3"/>
+              <circle cx="222" cy="296" r="3"/>
+              <circle cx="270" cy="296" r="3.5"/>
+              <circle cx="318" cy="296" r="3"/>
+              <circle cx="348" cy="296" r="3"/>
+            </g>
+          </g>
+
+          <!-- ================= 5. SILICON WAFER (DEVICE UNDER TEST) ================= -->
+          <g onclick="selectLayer(5)" id="layer-5" class="layer-node">
+            <!-- Wafer Bond Pads (Al/Cu Micro-Pads) -->
+            <g fill="url(#goldGrad)">
+              <rect x="190" y="296" width="5" height="3"/>
+              <rect x="205" y="296" width="5" height="3"/>
+              <rect x="220" y="296" width="5" height="3"/>
+              <rect x="235" y="296" width="5" height="3"/>
+              <rect x="250" y="296" width="5" height="3"/>
+              <rect x="268" y="296" width="5" height="3"/>
+              <rect x="286" y="296" width="5" height="3"/>
+              <rect x="301" y="296" width="5" height="3"/>
+              <rect x="316" y="296" width="5" height="3"/>
+              <rect x="331" y="296" width="5" height="3"/>
+              <rect x="346" y="296" width="5" height="3"/>
+            </g>
+
+            <!-- Main Iridescent Silicon Wafer Substrate -->
+            <rect x="30" y="299" width="480" height="34" rx="5" fill="url(#waferGrad)" stroke="#c084fc" stroke-width="2" filter="url(#layerShadow)"/>
+
+            <!-- Laser Scribe Lines & Die Boundaries -->
+            <g stroke="#090d16" stroke-width="1.2">
+              <line x1="75" y1="299" x2="75" y2="333"/>
+              <line x1="120" y1="299" x2="120" y2="333"/>
+              <line x1="165" y1="299" x2="165" y2="333"/>
+              <line x1="210" y1="299" x2="210" y2="333"/>
+              <line x1="255" y1="299" x2="255" y2="333"/>
+              <line x1="300" y1="299" x2="300" y2="333"/>
+              <line x1="345" y1="299" x2="345" y2="333"/>
+              <line x1="390" y1="299" x2="390" y2="333"/>
+              <line x1="435" y1="299" x2="435" y2="333"/>
+              <line x1="475" y1="299" x2="475" y2="333"/>
+            </g>
+
+            <text x="270" y="321" fill="#ffffff" font-size="12" font-weight="900" text-anchor="middle" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.9))">
+              5. 실리콘 웨이퍼 (검사 대상)
+            </text>
+          </g>
+
+          <!-- ================= 6. WAFER CHUCK (VACUUM BASE) ================= -->
+          <rect x="60" y="342" width="420" height="28" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+          <text x="270" y="360" fill="#94a3b8" font-size="10" font-weight="bold" class="mono" text-anchor="middle">
+            진공 척 지지대 (Vacuum Chuck · 나노미터 평탄도 유지)
+          </text>
+        </svg>
+
+        <!-- SOCKET VIEW (Hidden by default, shown when mode='socket') -->
+        <svg id="svg-socket" viewBox="0 0 540 440" class="w-full h-auto max-h-[430px] relative z-10 hidden">
+          <defs>
+            <linearGradient id="rubberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fb7185"/>
+              <stop offset="40%" stop-color="#e11d48"/>
+              <stop offset="100%" stop-color="#881337"/>
+            </linearGradient>
+            <linearGradient id="socketPcbGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#064e3b"/>
+              <stop offset="50%" stop-color="#047857"/>
+              <stop offset="100%" stop-color="#022c22"/>
+            </linearGradient>
+            <linearGradient id="housingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="50%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="chipGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 1. Motherboard (Interface Load Board) -->
+          <g onclick="selectSocketLayer(1)" id="socket-layer-1" class="layer-node">
+            <rect x="25" y="24" width="490" height="46" rx="6" fill="url(#socketPcbGrad)" stroke="#34d399" stroke-width="2" filter="url(#layerShadow)"/>
+            <!-- Gold Contact ENIG Pads on Top & Bottom -->
+            <g fill="url(#goldGrad)">
+              <rect x="170" y="65" width="200" height="5" rx="1"/>
+              <rect x="60" y="26" width="30" height="4"/>
+              <rect x="450" y="26" width="30" height="4"/>
+            </g>
+            <!-- High-speed Micro-vias -->
+            <g stroke="#34d399" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.6">
+              <line x1="200" y1="28" x2="200" y2="65"/>
+              <line x1="240" y1="28" x2="240" y2="65"/>
+              <line x1="270" y1="28" x2="270" y2="65"/>
+              <line x1="300" y1="28" x2="300" y2="65"/>
+              <line x1="340" y1="28" x2="340" y2="65"/>
+            </g>
+            <text x="270" y="47" fill="#ffffff" font-size="12" font-weight="extrabold" text-anchor="middle">
+              1. 검사 보드 (Load Board)
+            </text>
+            <text x="270" y="60" fill="#a7f3d0" font-size="9" class="mono" text-anchor="middle">
+              테스터 신호와 전원을 소켓 접촉부에 전달
+            </text>
+          </g>
+
+          <!-- 2. Socket Housing Frame with Alignment Dowels -->
+          <g onclick="selectSocketLayer(2)" id="socket-layer-2" class="layer-node">
+            <!-- Outer Frame -->
+            <rect x="85" y="80" width="370" height="205" rx="8" fill="url(#housingGrad)" stroke="#64748b" stroke-width="2"/>
+            <!-- Guide Dowel Pins -->
+            <rect x="100" y="90" width="14" height="185" rx="3" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+            <rect x="426" y="90" width="14" height="185" rx="3" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+            <text x="107" y="195" fill="#1e293b" font-size="8" font-weight="bold" class="mono" text-anchor="middle" transform="rotate(-90 107 195)">GUIDE PIN</text>
+            <text x="433" y="195" fill="#1e293b" font-size="8" font-weight="bold" class="mono" text-anchor="middle" transform="rotate(90 433 195)">GUIDE PIN</text>
+            <!-- Pocket Cavity -->
+            <rect x="125" y="92" width="290" height="180" rx="4" fill="#090d16" stroke="#334155" stroke-width="1.5"/>
+            <text x="270" y="112" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">
+              2. TSE 정밀 소켓 하우징 프레임 (Socket Housing & Lid)
+            </text>
+            <text x="270" y="124" fill="#94a3b8" font-size="8.5" class="mono" text-anchor="middle">
+              패키지 위치 정렬 및 접촉 압력 유지
+            </text>
+          </g>
+
+          <!-- 3. Conductive silicone rubber contact -->
+          <g onclick="selectSocketLayer(3)" id="socket-layer-3" class="layer-node">
+            <!-- Rubber Elastic Cushion Body -->
+            <rect x="145" y="138" width="250" height="58" rx="6" fill="url(#rubberGrad)" stroke="#f43f5e" stroke-width="2.2" filter="url(#goldGlow)"/>
+            <!-- Conductive Metal Powder Micro-Columns (Vertical Signal Conductors) -->
+            <g stroke="#fef08a" stroke-width="3" stroke-linecap="round" class="funnel-pulse">
+              <line x1="175" y1="142" x2="175" y2="192"/>
+              <line x1="195" y1="142" x2="195" y2="192"/>
+              <line x1="215" y1="142" x2="215" y2="192"/>
+              <line x1="235" y1="142" x2="235" y2="192"/>
+              <line x1="255" y1="142" x2="255" y2="192"/>
+              <line x1="275" y1="142" x2="275" y2="192"/>
+              <line x1="295" y1="142" x2="295" y2="192"/>
+              <line x1="315" y1="142" x2="315" y2="192"/>
+              <line x1="335" y1="142" x2="335" y2="192"/>
+              <line x1="355" y1="142" x2="355" y2="192"/>
+            </g>
+            <text x="270" y="163" fill="#ffffff" font-size="13" font-weight="900" text-anchor="middle" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.9))">
+              ★ 3. 도전성 실리콘 러버 접촉부 ★
+            </text>
+            <text x="270" y="180" fill="#fecdd3" font-size="9.5" class="mono font-bold" text-anchor="middle">
+              압착 시 패키지 단자와 검사 보드 사이의 전기 경로 형성
+            </text>
+          </g>
+
+          <!-- 4. Device Under Test (DUT: BGA Semiconductor Package) -->
+          <g onclick="selectSocketLayer(4)" id="socket-layer-4" class="layer-node">
+            <!-- Solder Balls (Resting on Rubber surface) -->
+            <g fill="url(#goldGrad)" stroke="#e2e8f0" stroke-width="1">
+              <circle cx="175" cy="202" r="5"/>
+              <circle cx="195" cy="202" r="5"/>
+              <circle cx="215" cy="202" r="5"/>
+              <circle cx="235" cy="202" r="5"/>
+              <circle cx="255" cy="202" r="5"/>
+              <circle cx="275" cy="202" r="5"/>
+              <circle cx="295" cy="202" r="5"/>
+              <circle cx="315" cy="202" r="5"/>
+              <circle cx="335" cy="202" r="5"/>
+              <circle cx="355" cy="202" r="5"/>
+            </g>
+            <!-- IC Package Substrate -->
+            <rect x="155" y="209" width="230" height="48" rx="5" fill="url(#chipGrad)" stroke="#38bdf8" stroke-width="2" filter="url(#layerShadow)"/>
+            <!-- Silicon Die on top -->
+            <rect x="205" y="215" width="130" height="18" rx="2" fill="#0f172a" stroke="#00f2fe" stroke-width="1.2"/>
+            <text x="270" y="228" fill="#38bdf8" font-size="9" class="mono font-bold" text-anchor="middle">SILICON DIE (AI/GPU)</text>
+            <text x="270" y="246" fill="#ffffff" font-size="11" font-weight="extrabold" text-anchor="middle">
+              4. BGA 반도체 패키지 (검사 대상 예시)
+            </text>
+          </g>
+
+          <!-- Bottom Contact Force Callouts -->
+          <g transform="translate(0, 298)">
+            <rect x="40" y="0" width="460" height="60" rx="8" fill="#090e1a" stroke="#1e293b" stroke-width="1.5"/>
+            <text x="270" y="24" fill="#34d399" font-size="12" font-weight="extrabold" text-anchor="middle">
+              설계 평가 · 접촉 저항, 삽입손실, 반복 압착 내구성
+            </text>
+            <text x="270" y="44" fill="#94a3b8" font-size="10" class="mono" text-anchor="middle">
+              전기적·기계적 성능은 구조와 시험 조건에 따라 달라짐
+            </text>
+          </g>
+        </svg>
+
+        <div class="mt-2 text-center">
+          <span class="mono text-[10px] text-cyan-400 bg-cyan-950/80 px-2.5 py-0.5 rounded border border-cyan-800">
+            👆 각 부품 층을 클릭하면 우측에서 역할과 면접 준비 포인트가 열립니다
+          </span>
+        </div>
+      </div>
+
+      <!-- Detail Engineering Inspector Panel (Right 4.5 cols) -->
+      <div class="lg:col-span-5 flex flex-col justify-between h-full bg-slate-950/90 p-4 rounded-xl border border-slate-800 min-h-[460px]">
+        <div>
+          <!-- Layer Header Badge -->
+          <div class="flex items-center justify-between mb-2">
+            <span id="detail-tag" class="mono px-2.5 py-0.5 rounded text-[10px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-800">
+              LAYER 03 : CORE UNIT
+            </span>
+            <span id="detail-badge" class="mono text-xs text-amber-400 font-bold">접점 간격 변환</span>
+          </div>
+
+          <h3 id="detail-title" class="text-xl font-black text-white mb-2 tracking-tight">
+            STO (Space Transformer) 공간변환기
+          </h3>
+
+          <p id="detail-desc" class="text-xs text-slate-300 leading-relaxed mb-3">
+            <strong>프로브카드 메인 PCB</strong> 쪽의 넓은 접점 배열을 프로브 헤드 쪽의 촘촘한 배열에 연결합니다.
+          </p>
+
+          <!-- Technical Specs Matrix -->
+          <div class="bg-black/60 p-3 rounded-lg border border-slate-800 space-y-1.5 text-xs text-slate-300 mb-3 mono">
+            <div class="flex justify-between border-b border-slate-800 pb-1">
+              <span class="text-slate-400">구성 예시</span>
+              <span id="spec-mat" class="text-slate-100 font-bold">다층 세라믹 또는 유기 기판</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1">
+              <span class="text-slate-400">접점 배치</span>
+              <span id="spec-pitch" class="text-cyan-400 font-bold">넓은 피치 → 미세 피치</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">역할</span>
+              <span id="spec-role" class="text-emerald-400 font-bold">프로브 팁으로 신호·전원 전달</span>
+            </div>
+          </div>
+
+          <!-- Interview Cheat Sheet Box -->
+          <div class="bg-cyan-950/30 p-3.5 rounded-lg border border-cyan-800/40 mb-3">
+            <div class="text-[11px] font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+              <span>🎯</span> 면접 족집게 답변 포인트:
+            </div>
+            <p id="detail-point" class="text-[11px] text-slate-200 leading-normal">
+              온도에 따라 웨이퍼와 기판이 서로 다르게 팽창하면 팁과 패드가 어긋날 수 있습니다. 온도별 정렬과 접촉 저항을 어떻게 검증할지 생각해 보세요.
+            </p>
+          </div>
+        </div>
+
+        <!-- Layer Selector Quick Buttons -->
+        <div class="border-t border-slate-800 pt-2.5">
+          <div id="quick-label" class="mono text-[10px] text-slate-400 font-semibold mb-1">층별 직접 탐색:</div>
+          <div id="quick-buttons" class="grid grid-cols-2 gap-1.5 text-xs">
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    const layers = {
+      1: {
+        tag: "LAYER 01",
+        badge: "검사 장비 쪽 연결부",
+        title: "테스터 인터페이스",
+        desc: "자동 검사 장비에서 온 전기 신호와 전원을 프로브카드로 전달합니다. 응답 신호가 테스터로 돌아가는 통로이기도 합니다.",
+        mat: "테스터 헤드와 접점",
+        pitch: "테스터 및 카드 설계에 따라 다름",
+        role: "신호 인가 및 응답 측정",
+        point: "커넥터와 PCB 접합부에서 임피던스가 변하면 반사가 생길 수 있습니다. 측정 기준면을 어디에 둘지 설명해 보세요."
+      },
+      2: {
+        tag: "LAYER 02",
+        badge: "프로브카드 내부 기판",
+        title: "프로브카드 메인 PCB",
+        desc: "테스터 쪽 접점으로 들어온 신호와 전원을 프로브카드 내부에 분배합니다.",
+        mat: "다층 배선 기판",
+        pitch: "커넥터와 내부 배선에 맞춰 설계",
+        role: "신호 및 전원 분배",
+        point: "신호 무결성(SI)은 반사와 간섭을, 전원 무결성(PI)은 전압 강하와 전원 노이즈를 중심으로 검토합니다."
+      },
+      3: {
+        tag: "LAYER 03",
+        badge: "접점 간격 변환",
+        title: "STO (Space Transformer) 공간변환기",
+        desc: "프로브카드 메인 PCB 쪽의 넓은 접점 배열을 프로브 헤드 쪽의 촘촘한 배열에 연결합니다.",
+        mat: "다층 세라믹 또는 유기 기판",
+        pitch: "넓은 피치 → 미세 피치",
+        role: "프로브 팁으로 신호·전원 전달",
+        point: "온도에 따라 웨이퍼와 기판이 서로 다르게 팽창하면 팁과 패드가 어긋날 수 있습니다. 온도별 정렬과 접촉 저항을 어떻게 검증할지 생각해 보세요."
+      },
+      4: {
+        tag: "LAYER 04",
+        badge: "웨이퍼 접촉부",
+        title: "프로브 헤드와 팁",
+        desc: "정렬된 금속 프로브 팁이 웨이퍼의 패드에 접촉해 전기적 연결을 만듭니다.",
+        mat: "금속 접촉 팁과 지지 구조",
+        pitch: "다이의 패드 배치에 맞춰 설계",
+        role: "웨이퍼와 프로브카드의 전기적 접촉",
+        point: "정상 다이가 접촉 문제로 실패할 수 있습니다. 팁 높이 편차, 접촉력, 반복 측정에서 나타난 저항 변화를 함께 확인해 보세요."
+      },
+      5: {
+        tag: "LAYER 05",
+        badge: "검사 대상",
+        title: "실리콘 웨이퍼",
+        desc: "패키징 전 개별 다이의 전기적 특성을 측정합니다. 그림의 웨이퍼는 프로브카드 외부에 놓이는 검사 대상입니다.",
+        mat: "실리콘 웨이퍼",
+        pitch: "다이 크기와 패드 배치는 제품별로 다름",
+        role: "웨이퍼 전기 검사(EDS)",
+        point: "적층·조립 전에 불량 다이를 선별하면 이후 공정에 불량 다이가 투입되는 일을 줄일 수 있습니다."
+      }
+    };
+
+    const socketLayers = {
+      1: {
+        tag: "SOCKET COMPONENT 01",
+        badge: "테스터 접속 기판",
+        title: "검사 보드 (Load Board)",
+        desc: "테스터와 테스트 소켓을 연결해 검사 신호와 전원을 전달하는 기판입니다.",
+        mat: "다층 배선 기판",
+        pitch: "테스터와 소켓 규격에 따라 다름",
+        role: "신호·전원 경로 제공",
+        point: "보드와 소켓이 만나는 곳의 임피던스 불연속이 반사와 측정 파형에 어떤 영향을 주는지 설명해 보세요."
+      },
+      2: {
+        tag: "SOCKET COMPONENT 02",
+        badge: "정렬 및 가압",
+        title: "소켓 하우징과 가이드",
+        desc: "패키지 단자가 접촉부에 맞도록 위치를 잡습니다. 가압 구조는 접촉이 안정적으로 유지되도록 돕습니다.",
+        mat: "프레임과 가압 구조",
+        pitch: "패키지 외형과 단자 배치에 맞춰 설계",
+        role: "패키지 위치 안내와 접촉력 유지",
+        point: "정렬 오차와 압착력 편차가 반복 검사 결과에 미치는 영향을 설명해 보세요."
+      },
+      3: {
+        tag: "SOCKET COMPONENT 03",
+        badge: "탄성 접촉부",
+        title: "도전성 실리콘 러버 접촉부",
+        desc: "탄성체 안에 도전 경로가 형성된 러버 접촉부가 압착되면, 패키지 단자와 검사 보드 사이에 전기적 연결이 만들어집니다.",
+        mat: "탄성체와 도전 경로",
+        pitch: "단자 피치와 압축 조건에 맞춰 설계",
+        role: "패키지와 보드 사이의 전기적 접촉",
+        point: "러버와 포고 핀 방식의 접촉 저항, 삽입손실, 반복 압착 후 단자 흔적을 같은 조건에서 비교해 보세요."
+      },
+      4: {
+        tag: "SOCKET COMPONENT 04",
+        badge: "검사 대상",
+        title: "BGA 반도체 패키지",
+        desc: "패키지 아래 솔더볼이 접촉부와 맞닿습니다. BGA 패키지는 소켓의 외부 검사 대상입니다.",
+        mat: "패키지 본체와 솔더볼",
+        pitch: "볼 간격과 수량은 제품별로 다름",
+        role: "패키징 이후 기능·전기 특성 검사",
+        point: "동일한 패키지를 기준 소켓에서 다시 측정하면 패키지 불량과 접점 문제를 구분하는 데 도움이 됩니다."
+      }
+    };
+
+    let currentMode = 'probe';
+
+    function selectLayer(id) {
+      const data = layers[id];
+      if (!data) return;
+      document.getElementById('detail-tag').textContent = data.tag;
+      document.getElementById('detail-badge').textContent = data.badge;
+      document.getElementById('detail-title').textContent = data.title;
+      document.getElementById('detail-desc').innerHTML = data.desc;
+      document.getElementById('spec-mat').textContent = data.mat;
+      document.getElementById('spec-pitch').textContent = data.pitch;
+      document.getElementById('spec-role').textContent = data.role;
+      document.getElementById('detail-point').textContent = data.point;
+
+      document.querySelectorAll('#svg-probe .layer-node').forEach(el => el.classList.remove('active'));
+      const activeEl = document.getElementById('layer-' + id);
+      if (activeEl) activeEl.classList.add('active');
+
+      document.querySelectorAll('#quick-buttons button').forEach((btn, idx) => {
+        const isActive = (idx + 1) === id;
+        btn.className = isActive 
+          ? "text-left px-2.5 py-1.5 rounded bg-cyan-950 border border-cyan-500 text-cyan-300 font-bold truncate transition"
+          : "text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition";
+      });
+    }
+
+    function selectSocketLayer(id) {
+      const data = socketLayers[id];
+      if (!data) return;
+      document.getElementById('detail-tag').textContent = data.tag;
+      document.getElementById('detail-badge').textContent = data.badge;
+      document.getElementById('detail-title').textContent = data.title;
+      document.getElementById('detail-desc').innerHTML = data.desc;
+      document.getElementById('spec-mat').textContent = data.mat;
+      document.getElementById('spec-pitch').textContent = data.pitch;
+      document.getElementById('spec-role').textContent = data.role;
+      document.getElementById('detail-point').textContent = data.point;
+
+      document.querySelectorAll('#svg-socket .layer-node').forEach(el => el.classList.remove('active'));
+      const activeEl = document.getElementById('socket-layer-' + id);
+      if (activeEl) activeEl.classList.add('active');
+
+      document.querySelectorAll('#quick-buttons button').forEach((btn, idx) => {
+        const isActive = (idx + 1) === id;
+        btn.className = isActive 
+          ? "text-left px-2.5 py-1.5 rounded bg-rose-950 border border-rose-500 text-rose-300 font-bold truncate transition"
+          : "text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition";
+      });
+    }
+
+    function setMode(mode) {
+      currentMode = mode === 'socket' ? 'socket' : 'probe';
+      const isProbe = currentMode === 'probe';
+      document.getElementById('svg-probe').classList.toggle('hidden', !isProbe);
+      document.getElementById('svg-socket').classList.toggle('hidden', isProbe);
+      
+      const btnProbe = document.getElementById('btn-probe');
+      const btnSocket = document.getElementById('btn-socket');
+      const headerTitle = document.getElementById('header-title');
+      const quickLabel = document.getElementById('quick-label');
+      const quickBtns = document.getElementById('quick-buttons');
+
+      if (isProbe) {
+        if (btnProbe) btnProbe.className = "px-3.5 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md";
+        if (btnSocket) btnSocket.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+        if (headerTitle) headerTitle.textContent = "웨이퍼 검사 · 프로브카드 구조 개념도";
+        if (quickLabel) quickLabel.textContent = "프로브카드 층별 직접 탐색:";
+        if (quickBtns) {
+          quickBtns.innerHTML = `
+            <button onclick="selectLayer(1)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition">① 테스터 헤드</button>
+            <button onclick="selectLayer(2)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition">② 프로브카드 메인 PCB</button>
+            <button onclick="selectLayer(3)" class="text-left px-2.5 py-1.5 rounded bg-cyan-950 border border-cyan-500 text-cyan-300 font-bold truncate transition">③ STO 공간변환기</button>
+            <button onclick="selectLayer(4)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition">④ 프로브 헤드와 팁</button>
+            <button onclick="selectLayer(5)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate col-span-2 transition">⑤ 실리콘 웨이퍼 · 검사 대상</button>
+          `;
+        }
+        selectLayer(3);
+      } else {
+        if (btnSocket) btnSocket.className = "px-3.5 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 shadow-md";
+        if (btnProbe) btnProbe.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+        if (headerTitle) headerTitle.textContent = "패키지 검사 · 러버 테스트 소켓 구조 개념도";
+        if (quickLabel) quickLabel.textContent = "테스트 소켓 부품별 탐색:";
+        if (quickBtns) {
+          quickBtns.innerHTML = `
+            <button onclick="selectSocketLayer(1)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition">① 소켓 마더보드</button>
+            <button onclick="selectSocketLayer(2)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition">② 소켓 하우징 프레임</button>
+            <button onclick="selectSocketLayer(3)" class="text-left px-2.5 py-1.5 rounded bg-rose-950 border border-rose-500 text-rose-300 font-bold truncate transition">③ 도전성 러버 접촉부</button>
+            <button onclick="selectSocketLayer(4)" class="text-left px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 truncate transition">④ BGA 패키지 칩</button>
+          `;
+        }
+        selectSocketLayer(3);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const mode = urlParams.get('mode') || 'probe';
+      const layer = urlParams.get('layer');
+      if (urlParams.get('embed') === '1') {
+        document.getElementById('diagram-mode-controls').style.display = 'none';
+        document.body.style.overflow = 'auto';
+      }
+      setMode(mode);
+      if (mode === 'probe' && layer) {
+        selectLayer(parseInt(layer, 10));
+      } else if (mode === 'socket' && layer) {
+        selectSocketLayer(parseInt(layer, 10));
+      }
+    });
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.mode) {
+        setMode(event.data.mode);
+        if (event.data.layer) {
+          if (event.data.mode === 'probe') selectLayer(event.data.layer);
+          else selectSocketLayer(event.data.layer);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

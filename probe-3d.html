@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes glowPulse { 0%, 100% { opacity: 0.85; filter: drop-shadow(0 0 15px rgba(0, 242, 254, 0.7)); } 50% { opacity: 0.4; filter: drop-shadow(0 0 5px rgba(0, 242, 254, 0.3)); } }
+    .neon-pulse { animation: glowPulse 2.5s infinite ease-in-out; }
+    .glass-deep { background: radial-gradient(120% 120% at 50% 10%, rgba(13, 22, 38, 0.88) 0%, rgba(5, 9, 18, 0.96) 100%); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .hud-border { border: 1px solid rgba(34, 211, 238, 0.25); box-shadow: 0 0 20px rgba(34, 211, 238, 0.08) inset; }
+  </style>
+</head>
+<body class="bg-transparent text-slate-100 antialiased p-1 md:p-3 font-sans select-none overflow-hidden">
+  
+  <div class="glass-deep rounded-2xl p-4 md:p-6 shadow-2xl max-w-6xl mx-auto border border-cyan-500/30 relative">
+    
+    <!-- Top High-Tech Command Bar -->
+    <div class="flex flex-wrap items-center justify-between border-b border-slate-800/80 pb-3 mb-4 gap-3">
+      <div class="flex items-center gap-3">
+        <div class="relative flex items-center justify-center">
+          <div class="w-3.5 h-3.5 rounded-full bg-cyan-400"></div>
+          <div class="w-6 h-6 rounded-full bg-cyan-400/30 animate-ping absolute"></div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-mono tracking-widest text-cyan-300 uppercase font-bold bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-700/60 shadow-sm">
+              TSE DIGITAL TWIN · ULTRA 3D
+            </span>
+            <span class="text-xs text-slate-400 font-mono">KRX: 131290 R&D LAB</span>
+          </div>
+          <h2 class="text-lg md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-100 to-cyan-400 tracking-tight">
+            반도체 프로브카드(Probe Card) 초정밀 시네마틱 3D 시뮬레이터
+          </h2>
+        </div>
+      </div>
+
+      <!-- Action Controller Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-explode" onclick="toggleExplode()" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/50 shadow-lg shadow-cyan-950/50 transition">
+          💥 3D 분해도 (Space View)
+        </button>
+        <button id="btn-xray" onclick="toggleXray()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 transition">
+          🔬 X-Ray 투시 모드
+        </button>
+        <button id="btn-auto-rotate" onclick="toggleAutoRotate()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          🎥 360° 시네마틱 회전: ON
+        </button>
+        <button id="btn-test-run" onclick="triggerTestScan()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 transition flex items-center gap-1">
+          <span>⚡</span> HBM 웨이퍼 전수검사 실행
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      
+      <!-- 3D Cinematic Canvas Box (Left 8 cols) -->
+      <div class="lg:col-span-8 bg-[#03060e] rounded-xl border border-slate-800/90 relative flex flex-col items-center justify-center overflow-hidden min-h-[460px] hud-border">
+        
+        <!-- Live Cleanroom Telemetry Status -->
+        <div class="absolute top-3 left-4 flex flex-wrap gap-3 text-[11px] font-mono text-slate-400 pointer-events-none z-10">
+          <div class="bg-black/60 px-2 py-0.5 rounded border border-slate-800">
+            CHIP DIE: <span id="tele-chip" class="text-cyan-400 font-bold">HBM3E 24GB</span>
+          </div>
+          <div class="bg-black/60 px-2 py-0.5 rounded border border-slate-800">
+            FREQ: <span class="text-emerald-400 font-bold">14.4 Gbps</span>
+          </div>
+          <div class="bg-black/60 px-2 py-0.5 rounded border border-slate-800">
+            PIN PITCH: <span class="text-amber-400 font-bold">40 ㎛ (초미세)</span>
+          </div>
+          <div class="bg-black/60 px-2 py-0.5 rounded border border-slate-800">
+            RESULT: <span id="tele-yield" class="text-cyan-400 font-bold">수율 99.4% (PASS)</span>
+          </div>
+        </div>
+
+        <div class="absolute bottom-3 left-4 text-[10px] text-slate-500 pointer-events-none z-10 font-mono">
+          [CONTROL] 마우스 드래그로 자유 회전 · 마우스 휠로 줌 · 부품 클릭 시 정밀 분석
+        </div>
+
+        <!-- 3D Canvas -->
+        <canvas id="canvas3d" width="760" height="470" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Ambient Blue Corner Glow -->
+        <div class="absolute -top-12 -left-12 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -right-12 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      </div>
+
+      <!-- Right HUD & Oscilloscope Panel (Right 4 cols) -->
+      <div class="lg:col-span-4 flex flex-col justify-between bg-slate-950/70 p-4 rounded-xl border border-slate-800/90">
+        <div>
+          <!-- Active Layer Header -->
+          <div class="flex items-center justify-between mb-2">
+            <span id="panel-step" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-800">
+              LAYER 03 : CORE UNIT
+            </span>
+            <span id="panel-patent" class="text-[10px] text-amber-400 font-mono font-semibold">특허 등록 완료</span>
+          </div>
+
+          <h3 id="panel-name" class="text-xl font-extrabold text-white mb-1.5 leading-tight tracking-tight">
+            STO (Space Transformer) 공간변환기
+          </h3>
+
+          <p id="panel-desc" class="text-xs text-slate-300 leading-relaxed mb-3">
+            50층 PCB의 거대한 배선 간격(400㎛)을 칩의 머리카락 굵기(40㎛)로 <strong>10배 이상 초압축</strong>해 주는 다층 세라믹 신호 깔때기입니다.
+          </p>
+
+          <!-- Real-Time Signal Integrity (Oscilloscope Canvas) -->
+          <div class="bg-black/70 p-2.5 rounded-lg border border-slate-800 mb-3">
+            <div class="flex items-center justify-between text-[10px] font-mono text-cyan-400 mb-1">
+              <span class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                실시간 신호 무결성 (SI Eye Diagram)
+              </span>
+              <span class="text-slate-400">Jitter: 0.12ps</span>
+            </div>
+            <canvas id="scopeCanvas" width="300" height="60" class="w-full h-14 bg-slate-950 rounded border border-slate-900"></canvas>
+          </div>
+
+          <!-- Technical Specs Matrix -->
+          <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-800 space-y-1.5 text-xs text-slate-300 mb-3 font-mono">
+            <div class="flex justify-between border-b border-slate-800 pb-1">
+              <span class="text-slate-400">핵심 공정</span>
+              <span id="spec-material" class="text-slate-100 font-bold">다층 저열팽창 세라믹 (MLC)</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1">
+              <span class="text-slate-400">피치 변환율</span>
+              <span id="spec-pitch" class="text-cyan-400 font-bold">400 ㎛ ➡️ 40 ㎛ (10:1 압축)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">HBM 적용성</span>
+              <span id="spec-role" class="text-emerald-400 font-bold">HBM3E / HBM4 불량 선별(KGD)</span>
+            </div>
+          </div>
+
+          <!-- Interview Cheat Sheet Box -->
+          <div class="bg-cyan-950/25 p-3 rounded-lg border border-cyan-800/40">
+            <div class="text-[11px] font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+              <span>🎯</span> 면접 족집게 답변 포인트:
+            </div>
+            <p id="panel-interview" class="text-[11px] text-slate-300 leading-normal">
+              "웨이퍼 검사 중 고열로 인해 바늘이 0.1㎛만 비틀려도 칩이 파손됩니다. 웨이퍼와 열팽창계수(CTE)가 동일한 고난이도 세라믹 가공이 바로 TSE의 진입장벽입니다."
+            </p>
+          </div>
+        </div>
+
+        <!-- Layer Selector Quick Buttons -->
+        <div class="border-t border-slate-800 pt-2.5 mt-3">
+          <div class="text-[10px] font-mono text-slate-400 mb-1">층별 직접 탐색:</div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button onclick="setLayer(0)" class="text-left px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 truncate">
+              ① 테스터 헤드
+            </button>
+            <button onclick="setLayer(1)" class="text-left px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 truncate">
+              ② 50층 Hi-Fix PCB
+            </button>
+            <button onclick="setLayer(2)" class="text-left px-2 py-1.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500 font-bold truncate">
+              ③ ★ STO 공간변환기
+            </button>
+            <button onclick="setLayer(3)" class="text-left px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 truncate">
+              ④ 5만 개 MEMS 핀
+            </button>
+            <button onclick="setLayer(4)" class="text-left px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 truncate col-span-2">
+              ⑤ 300mm 무지개 실리콘 웨이퍼 (HBM 다이)
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas3d');
+    const ctx = canvas.getContext('2d');
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const sCtx = scopeCanvas.getContext('2d');
+
+    // State Variables
+    let explodeProgress = 1.0;
+    let targetExplode = 1.0;
+    let autoRotate = true;
+    let xrayMode = false;
+    let currentLayer = 2; // Default: STO
+    let angleX = 0.52;
+    let angleY = -0.42;
+    let isDragging = false;
+    let lastMouseX = 0, lastMouseY = 0;
+    let particles = [];
+    let scopeTime = 0;
+
+    const layerData = [
+      {
+        step: "LAYER 01 : SUPER COMPUTER",
+        patent: "글로벌 테스터 장비",
+        name: "메인 테스터 헤드 (Tester Head)",
+        desc: "수만 개의 신호 발생기와 전원 모듈이 탑재된 수십억 원대 검사장비입니다. 고속 전기 신호를 인가하여 칩이 정상 작동하는지 판정합니다.",
+        mat: "Advantest / Teradyne 테스터",
+        pitch: "16,384 Pin High-Speed Channels",
+        role: "14.4 Gbps 고속 신호 인가 및 판정",
+        interview: "아드반테스트, 테라다인 등 해외 메이저 장비와 TSE 인터페이스 보드가 100% 임피던스 매칭을 이뤄 신호 왜곡을 방지하는 것이 핵심입니다."
+      },
+      {
+        step: "LAYER 02 : HIGH DENSITY PCB",
+        patent: "TSE 주력 사업 (매출 30%)",
+        name: "인터페이스 보드 (Hi-Fix 50-Layer PCB)",
+        desc: "테스터의 막대한 신호를 손실 없이 아래 프로브카드로 정밀 분배하는 지름 450mm의 초고다층 특수 PCB 원판입니다.",
+        mat: "50층 초고다층 저유전율(Low-Dk) FR4",
+        pitch: "400 ㎛ 테스터 인터페이스 규격",
+        role: "신호 무결성(SI) 및 전원 무결성(PI) 최적화",
+        interview: "고전류 스위칭 시 전압이 급락하는 IR Drop을 막기 위한 전원 무결성(PI) 배선과 채널 간 간섭(Crosstalk) 차폐 설계가 핵심 역량입니다. (자회사 타이거일렉 협업)"
+      },
+      {
+        step: "LAYER 03 : CORE UNIT",
+        patent: "TSE 독보적 특허 기술",
+        name: "STO (Space Transformer) 공간변환기",
+        desc: "50층 PCB의 거대한 배선 간격(400㎛)을 칩의 머리카락 굵기(40㎛)로 10배 이상 초압축해 주는 다층 세라믹 신호 깔때기입니다.",
+        mat: "다층 저열팽창 세라믹 (MLC)",
+        pitch: "400 ㎛ ➡️ 40 ㎛ (10:1 압축)",
+        role: "HBM3E / HBM4 불량 선별(KGD)",
+        interview: "웨이퍼 검사 중 고열로 인해 바늘이 0.1㎛만 비틀려도 칩이 파손됩니다. 웨이퍼와 열팽창계수(CTE)가 동일한 고난이도 세라믹 가공이 바로 TSE의 진입장벽입니다."
+      },
+      {
+        step: "LAYER 04 : MICRO NEEDLES",
+        patent: "TSE 1등 캐시카우 (매출 46%)",
+        name: "MEMS 프로브 헤드 (초미세 5만 개 바늘)",
+        desc: "머리카락보다 얇은 수만 개의 금속 바늘이 웨이퍼의 미세 전극 패드를 1:1로 콕 찔러 전기를 통하게 만듭니다.",
+        mat: "MEMS 정밀 스프링 미세 프로브 핀",
+        pitch: "40 ㎛ 초미세 접촉 간격",
+        role: "웨이퍼 다이 패드 1:1 전수 접촉",
+        interview: "HBM 고단 적층 전 불량 다이를 100% 골라내기 위한 필수 부품이며, 수만 개 바늘의 높이 편차가 나노미터 단위로 균일해야 웨이퍼가 파손되지 않습니다."
+      },
+      {
+        step: "LAYER 05 : SILICON WAFER",
+        patent: "HBM3E / DRAM 전수 검사",
+        name: "300mm 무지개 실리콘 웨이퍼",
+        desc: "빛의 각도에 따라 무지갯빛이 감도는 12인치 실리콘 원판입니다. 수천 개의 고성능 메모리 칩 다이가 격자 형태로 배열되어 있습니다.",
+        mat: "단결정 실리콘 (300mm / 12인치)",
+        pitch: "Die Size: 10mm x 10mm",
+        role: "EDS(Electrical Die Sorting) 불량 선별",
+        interview: "패키징 공정 전에 웨이퍼 상태에서 불량 다이를 미리 선별하면 후속 공정의 막대한 패키징 비용 수백억 원을 사전에 절감할 수 있습니다."
+      }
+    ];
+
+    // 3D Isometric Projection Helper
+    function project(x, y, z) {
+      const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const fov = 420 / (420 + z2);
+      return {
+        x: canvas.width / 2 + x1 * fov * 1.35,
+        y: canvas.height / 2 + y2 * fov * 1.35,
+        scale: fov,
+        depth: z2
+      };
+    }
+
+    // High-End Box Drawing with Shading & Metallic Rim
+    function drawLayerPlate(cx, cy, cz, w, h, d, topGrad, sideGrad1, sideGrad2, isSelected, labelText) {
+      const hw = w / 2, hd = d / 2;
+      const p = [
+        project(cx - hw, cy - h/2, cz - hd),
+        project(cx + hw, cy - h/2, cz - hd),
+        project(cx + hw, cy - h/2, cz + hd),
+        project(cx - hw, cy - h/2, cz + hd),
+        project(cx - hw, cy + h/2, cz - hd),
+        project(cx + hw, cy + h/2, cz - hd),
+        project(cx + hw, cy + h/2, cz + hd),
+        project(cx - hw, cy + h/2, cz + hd)
+      ];
+
+      // Top Face
+      ctx.beginPath();
+      ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[1].x, p[1].y); ctx.lineTo(p[2].x, p[2].y); ctx.lineTo(p[3].x, p[3].y);
+      ctx.closePath();
+      ctx.fillStyle = topGrad;
+      ctx.fill();
+      ctx.strokeStyle = isSelected ? '#00f2fe' : (xrayMode ? 'rgba(0, 242, 254, 0.4)' : 'rgba(255, 255, 255, 0.18)');
+      ctx.lineWidth = isSelected ? 2.8 : 1;
+      ctx.stroke();
+
+      if (!xrayMode) {
+        // Front Left Face
+        ctx.beginPath();
+        ctx.moveTo(p[3].x, p[3].y); ctx.lineTo(p[2].x, p[2].y); ctx.lineTo(p[6].x, p[6].y); ctx.lineTo(p[7].x, p[7].y);
+        ctx.closePath();
+        ctx.fillStyle = sideGrad1;
+        ctx.fill();
+        ctx.stroke();
+
+        // Front Right Face
+        ctx.beginPath();
+        ctx.moveTo(p[1].x, p[1].y); ctx.lineTo(p[2].x, p[2].y); ctx.lineTo(p[6].x, p[6].y); ctx.lineTo(p[5].x, p[5].y);
+        ctx.closePath();
+        ctx.fillStyle = sideGrad2;
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Label on Top
+      if (labelText && !xrayMode) {
+        const center = project(cx, cy - h/2 - 2, cz);
+        ctx.fillStyle = isSelected ? '#00f2fe' : '#ffffff';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = isSelected ? '#00f2fe' : 'transparent';
+        ctx.shadowBlur = isSelected ? 10 : 0;
+        ctx.fillText(labelText, center.x, center.y);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // Draw Silicon Wafer with Iridescent Rainbow Reflection
+    function drawWaferDisc(cx, cy, cz, radius, isSelected) {
+      const segments = 32;
+      const topPts = [];
+      for (let i = 0; i < segments; i++) {
+        const rad = (i / segments) * Math.PI * 2;
+        topPts.push(project(cx + Math.cos(rad) * radius, cy, cz + Math.sin(rad) * radius));
+      }
+
+      // Wafer Disc Top
+      ctx.beginPath();
+      ctx.moveTo(topPts[0].x, topPts[0].y);
+      for (let i = 1; i < segments; i++) ctx.lineTo(topPts[i].x, topPts[i].y);
+      ctx.closePath();
+
+      // Iridescent Rainbow Mirror Gradient
+      const grad = ctx.createLinearGradient(
+        topPts[0].x, topPts[0].y, 
+        topPts[Math.floor(segments/2)].x, topPts[Math.floor(segments/2)].y
+      );
+      grad.addColorStop(0.0, '#1e1b4b');
+      grad.addColorStop(0.2, '#065f46');
+      grad.addColorStop(0.4, '#0284c7');
+      grad.addColorStop(0.6, '#9333ea');
+      grad.addColorStop(0.8, '#f59e0b');
+      grad.addColorStop(1.0, '#0369a1');
+
+      ctx.fillStyle = xrayMode ? 'rgba(56, 189, 248, 0.2)' : grad;
+      ctx.fill();
+      ctx.strokeStyle = isSelected ? '#00f2fe' : 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = isSelected ? 3 : 1.5;
+      ctx.stroke();
+
+      // Wafer Die Matrix Grid (ICs)
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = 0.8;
+      for (let gx = -radius * 0.7; gx <= radius * 0.7; gx += 22) {
+        const p1 = project(cx + gx, cy, cz - radius * 0.7);
+        const p2 = project(cx + gx, cy, cz + radius * 0.7);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+      for (let gz = -radius * 0.7; gz <= radius * 0.7; gz += 22) {
+        const p1 = project(cx - radius * 0.7, cy, cz + gz);
+        const p2 = project(cx + radius * 0.7, cy, cz + gz);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+
+      // Center Wafer Label
+      const center = project(cx, cy - 4, cz);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('300mm WAFER · HBM3E HIGH-DENSITY', center.x, center.y);
+    }
+
+    // Main 3D Animation Loop
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Auto Orbit Rotation
+      if (autoRotate && !isDragging) {
+        angleY += 0.004;
+      }
+
+      // Smooth Exploded Spring Motion
+      explodeProgress += (targetExplode - explodeProgress) * 0.09;
+
+      // Vertical Spacing
+      const expGap = 65 * explodeProgress;
+      const y0 = -140 - expGap * 2.2;
+      const y1 = -70  - expGap * 1.1;
+      const y2 = 0;                  // STO Center
+      const y3 = 60   + expGap * 1.1;
+      const y4 = 130  + expGap * 2.2;
+
+      // 1. Tester Head
+      drawLayerPlate(0, y0, 0, 260, 22, 180, 
+        xrayMode ? 'rgba(30, 41, 59, 0.3)' : '#1e293b', 
+        '#0f172a', '#080d16', currentLayer === 0, '1. 메인 테스터 헤드 (14.4 Gbps)');
+
+      // 2. Interface Board (Hi-Fix PCB)
+      drawLayerPlate(0, y1, 0, 290, 16, 200, 
+        xrayMode ? 'rgba(4, 120, 87, 0.3)' : '#047857', 
+        '#064e3b', '#022c22', currentLayer === 1, '2. 인터페이스 보드 (50층 고다층 PCB)');
+
+      // 3. STO Space Transformer (Ceramic Funnel)
+      drawLayerPlate(0, y2, 0, 170, 28, 120, 
+        xrayMode ? 'rgba(203, 213, 225, 0.3)' : '#e2e8f0', 
+        '#94a3b8', '#64748b', currentLayer === 2, '3. ★ STO 공간변환 세라믹 유닛 ★');
+
+      // Internal Converging Funnel Vias inside STO
+      for (let vx = -60; vx <= 60; vx += 30) {
+        for (let vz = -40; vz <= 40; vz += 25) {
+          const topV = project(vx, y2 - 14, vz);
+          const botV = project(vx * 0.35, y2 + 14, vz * 0.35);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(topV.x, topV.y); ctx.lineTo(botV.x, botV.y); ctx.stroke();
+        }
+      }
+
+      // 4. MEMS Probe Needles (Array of Golden Cantilever Pins)
+      drawLayerPlate(0, y3, 0, 110, 12, 80, 
+        xrayMode ? 'rgba(51, 65, 85, 0.3)' : '#334155', 
+        '#1e293b', '#0f172a', currentLayer === 3, '4. MEMS 초미세 팁');
+
+      // Golden Needles
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8;
+      for (let px = -40; px <= 40; px += 12) {
+        for (let pz = -25; pz <= 25; pz += 10) {
+          const pinTop = project(px, y3 + 6, pz);
+          const pinBot = project(px, y3 + 28, pz);
+          ctx.beginPath(); ctx.moveTo(pinTop.x, pinTop.y); ctx.lineTo(pinBot.x, pinBot.y); ctx.stroke();
+
+          // Sparking contact arc on wafer touchdown
+          if (explodeProgress < 0.2) {
+            ctx.fillStyle = '#00f2fe';
+            ctx.shadowColor = '#00f2fe';
+            ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(pinBot.x, pinBot.y, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+      }
+
+      // 5. Silicon Wafer (300mm Disc)
+      drawWaferDisc(0, y4, 0, 140, currentLayer === 4);
+
+      // Real-Time High-Speed Signal Energy Particles
+      if (Math.random() < 0.4) {
+        particles.push({
+          x: (Math.random() - 0.5) * 140,
+          z: (Math.random() - 0.5) * 90,
+          progress: 0,
+          speed: 0.02 + Math.random() * 0.015
+        });
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.progress += pt.speed;
+        const curY = y0 + (y4 - y0) * pt.progress;
+
+        // Funnel contraction at STO level
+        let scale = 1.0;
+        if (pt.progress > 0.3 && pt.progress < 0.68) {
+          scale = 1.0 - (pt.progress - 0.3) * 1.6;
+        } else if (pt.progress >= 0.68) {
+          scale = 0.38;
+        }
+
+        const proj = project(pt.x * scale, curY, pt.z * scale);
+        ctx.fillStyle = '#00f2fe';
+        ctx.shadowColor = '#00f2fe';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, 3.2 * proj.scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (pt.progress >= 1.0) particles.splice(i, 1);
+      }
+
+      // Render Oscilloscope
+      renderOscilloscope();
+
+      requestAnimationFrame(render);
+    }
+
+    // Oscilloscope Eye Diagram Simulation
+    function renderOscilloscope() {
+      sCtx.clearRect(0, 0, scopeCanvas.width, scopeCanvas.height);
+      sCtx.strokeStyle = 'rgba(34, 211, 238, 0.15)';
+      sCtx.lineWidth = 1;
+      sCtx.beginPath();
+      sCtx.moveTo(0, 30); sCtx.lineTo(300, 30);
+      sCtx.moveTo(150, 0); sCtx.lineTo(150, 60);
+      sCtx.stroke();
+
+      scopeTime += 0.08;
+      sCtx.strokeStyle = '#22d3ee';
+      sCtx.lineWidth = 1.8;
+      sCtx.shadowColor = '#22d3ee';
+      sCtx.shadowBlur = 6;
+
+      // Draw Eye Pattern Curves
+      for (let trace = -1; trace <= 1; trace += 2) {
+        sCtx.beginPath();
+        for (let x = 0; x < 300; x += 4) {
+          const y = 30 + Math.sin((x * 0.05) + scopeTime) * 22 * trace + Math.sin(x * 0.1) * 3;
+          if (x === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+      }
+      sCtx.shadowBlur = 0;
+    }
+
+    // Controls
+    function toggleExplode() {
+      targetExplode = targetExplode > 0.5 ? 0.05 : 1.0;
+      const btn = document.getElementById('btn-explode');
+      btn.textContent = targetExplode > 0.5 ? "💥 3D 분해도 (Space View)" : "📦 결합 및 터치다운 (Assembled)";
+      btn.className = targetExplode > 0.5 
+        ? "px-3.5 py-1.5 text-xs font-bold rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 shadow-lg"
+        : "px-3.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 shadow-lg";
+    }
+
+    function toggleXray() {
+      xrayMode = !xrayMode;
+      const btn = document.getElementById('btn-xray');
+      btn.textContent = xrayMode ? "✨ 일반 렌더 모드" : "🔬 X-Ray 투시 모드";
+      btn.className = xrayMode
+        ? "px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-500/40 text-indigo-200 border border-indigo-400"
+        : "px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+    }
+
+    function toggleAutoRotate() {
+      autoRotate = !autoRotate;
+      const btn = document.getElementById('btn-auto-rotate');
+      btn.textContent = autoRotate ? "🎥 360° 시네마틱 회전: ON" : "⏸ 회전 일시정지";
+    }
+
+    function triggerTestScan() {
+      targetExplode = 0.05; // Assemble first
+      document.getElementById('btn-explode').textContent = "📦 결합 및 터치다운 (Assembled)";
+      document.getElementById('tele-chip').textContent = "SCANNING WAFER...";
+      document.getElementById('tele-yield').textContent = "TESTING...";
+      document.getElementById('tele-yield').className = "text-amber-400 font-bold animate-pulse";
+
+      setTimeout(() => {
+        document.getElementById('tele-chip').textContent = "HBM3E 24GB PASSED";
+        document.getElementById('tele-yield').textContent = "수율 99.8% (ALL DIES GOOD)";
+        document.getElementById('tele-yield').className = "text-emerald-400 font-bold";
+      }, 2200);
+    }
+
+    function setLayer(index) {
+      currentLayer = index;
+      const d = layerData[index];
+      document.getElementById('panel-step').textContent = d.step;
+      document.getElementById('panel-patent').textContent = d.patent;
+      document.getElementById('panel-name').textContent = d.name;
+      document.getElementById('panel-desc').innerHTML = d.desc;
+      document.getElementById('spec-material').textContent = d.mat;
+      document.getElementById('spec-pitch').textContent = d.pitch;
+      document.getElementById('spec-role').textContent = d.role;
+      document.getElementById('panel-interview').textContent = d.interview;
+    }
+
+    // Mouse Drag Interaction
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
+      angleY += dx * 0.007;
+      angleX = Math.max(0.12, Math.min(1.25, angleX + dy * 0.007));
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    // Start 60fps Animation
+    render();
+  </script>
+</body>
+</html>

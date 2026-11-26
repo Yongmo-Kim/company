@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body { font-family: "Pretendard Variable", -apple-system, sans-serif; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .glass-card { background: radial-gradient(130% 130% at 50% 0%, rgba(13, 22, 38, 0.94) 0%, rgba(6, 10, 20, 0.98) 100%); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+    .node-interactive { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
+    .node-interactive:hover { filter: brightness(1.25) drop-shadow(0 0 10px rgba(0, 242, 254, 0.6)); }
+    .node-interactive.active rect, .node-interactive.active path, .node-interactive.active circle { stroke: #00f2fe !important; stroke-width: 2.5px !important; }
+    .pulse-flow { stroke-dasharray: 6 3; animation: flowSignal 1.2s linear infinite; }
+    @keyframes flowSignal { to { stroke-dashoffset: -18; } }
+    .glow-etch { animation: etchPulse 2s ease-in-out infinite alternate; }
+    @keyframes etchPulse { 0% { opacity: 0.7; filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.6)); } 100% { opacity: 0.95; filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.95)); } }
+  </style>
+</head>
+<body class="bg-transparent text-slate-100 antialiased p-2 md:p-3 select-none overflow-hidden">
+  
+  <div class="glass-card rounded-2xl p-4 md:p-5 shadow-2xl max-w-6xl mx-auto border border-cyan-500/30 relative">
+    
+    <!-- Top Engineering Header -->
+    <div class="flex flex-wrap items-center justify-between border-b border-slate-800/80 pb-3 mb-3 gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="mono text-[10px] tracking-wider text-cyan-300 uppercase font-bold bg-cyan-950/90 px-2 py-0.5 rounded border border-cyan-700/60">
+              LAM RESEARCH 첨단 식각 메커니즘 개념도 · 축척 없음
+            </span>
+            <span class="mono text-xs text-slate-400">Lam Research 핵심 3대 기술</span>
+          </div>
+          <h2 id="view-title" class="text-lg md:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            1. Flex® · 고종횡비(HARC) 유전체 플라즈마 식각 챔버
+          </h2>
+        </div>
+      </div>
+
+      <div id="diagram-mode-controls" class="hidden gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shadow-inner">
+        <button id="btn-harc" onclick="switchTech('harc')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md">Flex 고종횡비 식각</button>
+        <button id="btn-conductor" onclick="switchTech('conductor')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Kiyo 도체 식각</button>
+        <button id="btn-clean" onclick="switchTech('clean')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">원자층 세정 & 건조</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      
+      <!-- Vector CAD Schematic (Left 7 cols) -->
+      <div class="lg:col-span-7 bg-[#040711] rounded-xl p-3 border border-slate-800/90 relative flex flex-col items-center justify-center overflow-hidden min-h-[440px] shadow-inner">
+        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-25 pointer-events-none"></div>
+        <div id="canvas-watermark" class="absolute top-2.5 left-3 mono text-[10px] text-cyan-400/80 font-bold tracking-widest pointer-events-none">
+          FLEX DIELECTRIC ETCH · 80:1 HIGH ASPECT RATIO
+        </div>
+
+        <!-- 1. Flex HARC Etch SVG -->
+        <svg id="svg-harc" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10">
+          <defs>
+            <linearGradient id="etchChamber" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617"/>
+            </linearGradient>
+            <linearGradient id="harcPlasma" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f43f5e"/><stop offset="50%" stop-color="#be123c"/><stop offset="100%" stop-color="#4c0519"/>
+            </linearGradient>
+          </defs>
+
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="url(#etchChamber)" stroke="#475569" stroke-width="2"/>
+
+          <!-- 1. High Frequency Dual RF Source -->
+          <g onclick="selectPart('harc', 1)" id="harc-part-1" class="node-interactive active">
+            <rect x="80" y="40" width="380" height="36" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="58" fill="#fda4af" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 고주파 듀얼 RF 안테나 & CxFy 식각 가스 인입구
+            </text>
+            <text x="270" y="70" fill="#cbd5e1" font-size="8" class="mono" text-anchor="middle">
+              60MHz 플라즈마 생성 + 2MHz 고에너지 이온 수직 가속 바이어스
+            </text>
+          </g>
+
+          <!-- 2. High Density Etch Plasma -->
+          <g onclick="selectPart('harc', 2)" id="harc-part-2" class="node-interactive">
+            <rect x="60" y="90" width="420" height="100" rx="8" fill="url(#harcPlasma)" class="glow-etch" stroke="#f43f5e" stroke-width="2"/>
+            <text x="270" y="135" fill="#ffffff" font-size="13" font-weight="extrabold" text-anchor="middle">
+              ② 초고밀도 CFx+ 양이온 플라즈마 영역
+            </text>
+            <text x="270" y="152" fill="#fecdd3" font-size="9" class="mono" text-anchor="middle">
+              이온 충격(Physical) + 화학 반응(Chemical) 동시 활성화
+            </text>
+          </g>
+
+          <!-- Directed Ion Beams to Holes -->
+          <g stroke="#f43f5e" stroke-width="2" class="pulse-flow">
+            <line x1="150" y1="195" x2="150" y2="240"/>
+            <line x1="210" y1="195" x2="210" y2="240"/>
+            <line x1="270" y1="195" x2="270" y2="240"/>
+            <line x1="330" y1="195" x2="330" y2="240"/>
+            <line x1="390" y1="195" x2="390" y2="240"/>
+          </g>
+
+          <!-- 3. HARC 300-layer 3D NAND Wafer -->
+          <g onclick="selectPart('harc', 3)" id="harc-part-3" class="node-interactive">
+            <rect x="120" y="240" width="300" height="35" rx="4" fill="#0369a1" stroke="#38bdf8" stroke-width="2"/>
+            <!-- 80:1 Micro Hole Graphic -->
+            <line x1="180" y1="240" x2="180" y2="275" stroke="#ffffff" stroke-width="3"/>
+            <line x1="240" y1="240" x2="240" y2="275" stroke="#ffffff" stroke-width="3"/>
+            <line x1="300" y1="240" x2="300" y2="275" stroke="#ffffff" stroke-width="3"/>
+            <line x1="360" y1="240" x2="360" y2="275" stroke="#ffffff" stroke-width="3"/>
+            <text x="270" y="262" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">
+              ③ 300단 적층 V-NAND 채널홀 (80:1 종횡비)
+            </text>
+          </g>
+
+          <!-- 4. Cryogenic Electrostatic Chuck -->
+          <g onclick="selectPart('harc', 4)" id="harc-part-4" class="node-interactive">
+            <rect x="90" y="285" width="360" height="45" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.8"/>
+            <text x="270" y="308" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">
+              ④ 정밀 냉각 정전척 (Cryo ESC · -60°C 제어)
+            </text>
+            <text x="270" y="322" fill="#94a3b8" font-size="8" class="mono" text-anchor="middle">
+              극저온 냉각으로 홀 측벽 보호막(Passivation) 유지 · 수직 직진 식각 보장
+            </text>
+          </g>
+        </svg>
+
+        <!-- 2. Kiyo Conductor Etch SVG (Hidden by default) -->
+        <svg id="svg-conductor" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10 hidden">
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#09131f" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. Transformer Coupled Plasma (TCP) Coil -->
+          <g onclick="selectPart('conductor', 1)" id="conductor-part-1" class="node-interactive active">
+            <rect x="110" y="40" width="320" height="35" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="62" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 변압기 결합 플라즈마 (TCP) 평면 코일
+            </text>
+          </g>
+
+          <!-- 2. Atomic Layer Etch (ALE) Cl2/HBr Plasma -->
+          <g onclick="selectPart('conductor', 2)" id="conductor-part-2" class="node-interactive">
+            <rect x="70" y="90" width="400" height="95" rx="8" fill="#0284c7" opacity="0.85" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="270" y="135" fill="#ffffff" font-size="12" font-weight="extrabold" text-anchor="middle">
+              ② 원자층 식각 (ALE) Cl₂/HBr 반응 가스 영역
+            </text>
+            <text x="270" y="152" fill="#e0f2fe" font-size="9" class="mono" text-anchor="middle">
+              자기제한(Self-Limiting) 화학 흡착 후 Ar+ 펄스로 단 1개 원자층 박리
+            </text>
+          </g>
+
+          <!-- 3. GAA Nanosheet Target -->
+          <g onclick="selectPart('conductor', 3)" id="conductor-part-3" class="node-interactive">
+            <rect x="130" y="205" width="280" height="50" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+            <text x="270" y="228" fill="#fef08a" font-size="11" font-weight="bold" text-anchor="middle">
+              ③ GAA 나노시트(Si/SiGe) 다층 구조
+            </text>
+            <text x="270" y="244" fill="#cbd5e1" font-size="8" class="mono" text-anchor="middle">
+              선택비 150:1 이상으로 SiGe만 수평으로 정밀 제거
+            </text>
+          </g>
+
+          <!-- 4. Ultra-precise RF Bias ESC -->
+          <g onclick="selectPart('conductor', 4)" id="conductor-part-4" class="node-interactive">
+            <rect x="100" y="270" width="340" height="45" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.8"/>
+            <text x="270" y="295" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">
+              ④ 고속 펄스 바이어스 정전척 (Fast Pulsed ESC)
+            </text>
+          </g>
+        </svg>
+
+        <!-- 3. Supercritical Clean & Dry SVG (Hidden by default) -->
+        <svg id="svg-clean" viewBox="0 0 540 400" class="w-full h-auto max-h-[410px] relative z-10 hidden">
+          <rect x="25" y="20" width="490" height="360" rx="16" fill="#08101a" stroke="#334155" stroke-width="2"/>
+
+          <!-- 1. High Pressure Supercritical CO2 Chamber -->
+          <g onclick="selectPart('clean', 1)" id="clean-part-1" class="node-interactive active">
+            <rect x="90" y="45" width="360" height="40" rx="6" fill="#1e293b" stroke="#00f2fe" stroke-width="1.8"/>
+            <text x="270" y="68" fill="#a7f3d0" font-size="11" font-weight="bold" text-anchor="middle">
+              ① 초임계 이산화탄소 (Supercritical CO₂) 고압 챔버
+            </text>
+            <text x="270" y="79" fill="#94a3b8" font-size="8" class="mono" text-anchor="middle">73.8 bar 고압 · 31.1°C 기체-액체 경계 상실 상태</text>
+          </g>
+
+          <!-- 2. Zero Surface Tension Zone -->
+          <g onclick="selectPart('clean', 2)" id="clean-part-2" class="node-interactive">
+            <rect x="70" y="105" width="400" height="90" rx="8" fill="#065f46" opacity="0.85" stroke="#10b981" stroke-width="2"/>
+            <text x="270" y="145" fill="#ffffff" font-size="13" font-weight="extrabold" text-anchor="middle">
+              ② 표면장력 제로(0) 침투 및 건조 영역
+            </text>
+            <text x="270" y="165" fill="#d1fae5" font-size="9" class="mono" text-anchor="middle">
+              액체의 높은 용해력 + 기체의 빠른 확산력으로 잔류 세정액 완벽 치환
+            </text>
+          </g>
+
+          <!-- 3. Fragile High Aspect Ratio Nanopatterns -->
+          <g onclick="selectPart('clean', 3)" id="clean-part-3" class="node-interactive">
+            <rect x="120" y="215" width="300" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <text x="270" y="235" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">
+              ③ 초미세 직립 패턴 (Pattern Collapse 방지)
+            </text>
+            <text x="270" y="248" fill="#94a3b8" font-size="8" class="mono" text-anchor="middle">모세관 현상에 의한 패턴 쓰러짐 0건 달성</text>
+          </g>
+
+          <!-- 4. Fast Decompression Pressure Control -->
+          <g onclick="selectPart('clean', 4)" id="clean-part-4" class="node-interactive">
+            <rect x="100" y="275" width="340" height="45" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.8"/>
+            <text x="270" y="300" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">
+              ④ 초정밀 감압 밸브 (Controlled Depressurization)
+            </text>
+          </g>
+        </svg>
+
+      </div>
+
+      <!-- Right Detailed Inspector Panel (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-900/95 rounded-xl p-4 border border-slate-800 flex flex-col justify-between shadow-2xl">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+            <span id="detail-tag" class="mono text-[11px] font-bold text-cyan-400 bg-cyan-950/80 px-2.5 py-1 rounded border border-cyan-800/80">
+              HARC MODULE 01
+            </span>
+            <span id="detail-badge" class="text-xs text-amber-300 font-semibold bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800/60">
+              듀얼 주파수 RF 이온 가속
+            </span>
+          </div>
+
+          <h3 id="detail-title" class="text-base font-extrabold text-white mb-2 leading-snug">
+            고주파 듀얼 RF 안테나 & 식각 가스계
+          </h3>
+
+          <p id="detail-desc" class="text-xs text-slate-300 leading-relaxed mb-4">
+            60MHz 소스 RF로 초고밀도 플라즈마를 발생시키고, 2MHz 저주파 바이어스를 웨이퍼에 인가하여 생성된 CxFy 양이온을 나노 트렌치 바닥으로 수직 가속합니다.
+          </p>
+
+          <div class="space-y-2.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800/80 text-xs">
+            <div>
+              <span class="text-slate-400 font-semibold">엔지니어링 메커니즘:</span>
+              <p id="detail-spec" class="text-slate-200 mt-0.5">
+                수직 이온 에너지 제어 및 펄스 플라즈마 듀티비(Duty Ratio) 변조.
+              </p>
+            </div>
+            <div>
+              <span class="text-slate-400 font-semibold">양산 해결 과제:</span>
+              <p id="detail-challenge" class="text-emerald-400 mt-0.5">
+                깊은 홀 입구가 막히는 넥킹(Necking) 및 홀 중간이 뚱뚱해지는 보잉(Bowing) 결함 0% 억제.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+          <span>도면 요소를 클릭하면 식각 메커니즘이 표시됩니다.</span>
+          <span class="mono text-cyan-400 font-bold">LAM RESEARCH USA</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const techData = {
+      harc: {
+        title: "1. Flex® · 고종횡비(HARC) 유전체 플라즈마 식각 챔버",
+        watermark: "FLEX DIELECTRIC ETCH · 80:1 HIGH ASPECT RATIO",
+        parts: {
+          1: { tag: "HARC MODULE 01", badge: "듀얼 주파수 RF", title: "고주파 듀얼 RF & 식각 가스계", desc: "60MHz 소스 RF로 고밀도 플라즈마를 띄우고 2MHz 바이어스로 이온을 수직 90도 가속시켜 수직 충격을 극대화합니다.", spec: "수 kW급 독립 전력 제어 펄스 제네레이터.", challenge: "가스 해리율 불균일로 인한 웨이퍼 중심/외곽 식각 편차 억제." },
+          2: { tag: "HARC MODULE 02", badge: "초고에너지 식각 반응", title: "초고밀도 CFx+ 양이온 플라즈마", desc: "불화탄소(CxFy) 가스를 이온화하여 산화막/질화막 복합 적층 구조를 선택적으로 깎아냅니다.", spec: "고전압 시스(Sheath) 전기장 형성.", challenge: "챔버 내벽 폴리머 증착 제어 및 아킹(Arcing) 방지." },
+          3: { tag: "HARC MODULE 03", badge: "80:1 고종횡비 관통", title: "300단 적층 V-NAND 채널홀", desc: "머리카락 1/1000 굵기의 구멍을 300단 높이까지 비틀림(Tilting)이나 굽음 없이 수직으로 뚫어내는 램리서치 핵심 공정입니다.", spec: "단차 바닥 잔여물 없는 완벽한 하부 오픈(Open).", challenge: "깊이 증가에 따른 라디칼 공급 부족(Kinetically Limited) 극복." },
+          4: { tag: "HARC MODULE 04", badge: "극저온 측벽 보호", title: "정밀 냉각 정전척 (Cryo ESC · -60°C)", desc: "웨이퍼를 영하 수십 도로 냉각시켜 홀 측벽의 불필요한 화학 반응을 억제하고 바닥 방향으로만 깎이도록 유도합니다.", spec: "헬륨(He) 가스 이면 냉각 압력 30 Torr 제어.", challenge: "급속 냉각 시 웨이퍼 미세 균열 방지." }
+        }
+      },
+      conductor: {
+        title: "2. Kiyo® · 첨단 도체 플라즈마 식각 플랫폼",
+        watermark: "KIYO CONDUCTOR ETCH · ATOMIC LAYER ETCHING",
+        parts: {
+          1: { tag: "KIYO 01", badge: "TCP 평면 안테나", title: "변압기 결합 플라즈마 (TCP) 소스", desc: "챔버 상부에 위치한 평면 코일로 유도 기전력을 발생시켜 저압 상태에서도 고밀도 균일 플라즈마를 안정적으로 유지합니다.", spec: "인덕티브 플라즈마 소스 밀도 최적화.", challenge: "유전체 윈도우 스퍼터링 오염 억제." },
+          2: { tag: "KIYO 02", badge: "원자 1개층 단위 제어", title: "원자층 식각 (ALE) 반응 영역", desc: "가스 흡착과 이온 탈착 단계를 번갈아 수행하여 한 번에 단 1개의 원자층만 정밀하게 깎아냅니다.", spec: "초미세 원자층 단위의 디지털 식각 두께 제어.", challenge: "GAA 나노시트 게이트 산화막 손상 제로(Zero Damage)." },
+          3: { tag: "KIYO 03", badge: "초고선택비 에칭", title: "GAA 나노시트(Si/SiGe) 다층 구조", desc: "실리콘과 실리콘게르마늄 다층 박막에서 실리콘 나노시트는 손상 없이 남겨두고 SiGe만 수평으로 파내는 극한의 식각입니다.", spec: "선택비 150:1 이상 수평 캐비티 형성.", challenge: "나노시트 휘어짐 및 두께 불균일 방지." },
+          4: { tag: "KIYO 04", badge: "초고속 펄싱", title: "고속 펄스 바이어스 정전척", desc: "밀리초(ms) 단위로 바이어스를 온/오프하여 이온 에너지 축적을 방지하고 표면 충격을 차단합니다.", spec: "10kHz 이상 고속 전력 펄싱 변조.", challenge: "웨이퍼 전면 정전기 잔류 전하 신속 방전." }
+        }
+      },
+      clean: {
+        title: "3. 원자층 세정 & 초임계 건조 (Supercritical Clean)",
+        watermark: "SUPERCRITICAL CO2 DRY · ZERO COLLAPSE",
+        parts: {
+          1: { tag: "CLEAN 01", badge: "73.8 bar 고압 챔버", title: "초임계 이산화탄소 (SC-CO₂) 챔버", desc: "임계 온도(31.1°C)와 임계 압력(73.8 bar) 이상에서 액체와 기체의 구분이 사라진 초임계 유체를 투입합니다.", spec: "고압 안전 챔버 및 정밀 온도 컨트롤러.", challenge: "초미세 밸브 밀폐 및 압력 서지(Surge) 방지." },
+          2: { tag: "CLEAN 02", badge: "표면장력 제로(0)", title: "표면장력 제로 침투 & 치환 영역", desc: "표면장력이 0이므로 나노 패턴 사이에 모세관 압력이 발생하지 않아 세정 후 잔류 유기물이 완벽히 건조됩니다.", spec: "화학 반응 잔여물 100% 용해 추출.", challenge: "급속 감압 시 결로 및 입자 재흡착 방지." },
+          3: { tag: "CLEAN 03", badge: "패턴 쓰러짐 방지", title: "초미세 직립 나노패턴 보호", desc: "종횡비가 높아 일반 건조 시 물의 표면장력으로 인해 서로 달라붙어 쓰러지던 나노핀 패턴을 100% 온전하게 보존합니다.", spec: "패턴 무너짐(Collapse) 0% 달성.", challenge: "웨이퍼 대구경 300mm 전면 균일 치환." },
+          4: { tag: "CLEAN 04", badge: "무진동 감압", title: "정밀 압력 해제 밸브 시스템", desc: "초임계 유체를 기체 상태로 서서히 상변화시켜 진동 없이 외부로 배출합니다.", spec: "초미세 마이크로 배기 밸브 제어.", challenge: "온도 급강하로 인한 드라이아이스 결정 생성 방지." }
+        }
+      }
+    };
+
+    function switchTech(mode) {
+      document.querySelectorAll("#btn-harc, #btn-conductor, #btn-clean").forEach(b => {
+        b.className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+      });
+      const btn = document.getElementById("btn-" + mode);
+      if (btn) btn.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-md";
+
+      document.getElementById("svg-harc").classList.toggle("hidden", mode !== "harc");
+      document.getElementById("svg-conductor").classList.toggle("hidden", mode !== "conductor");
+      document.getElementById("svg-clean").classList.toggle("hidden", mode !== "clean");
+
+      document.getElementById("view-title").textContent = techData[mode].title;
+      document.getElementById("canvas-watermark").textContent = techData[mode].watermark;
+
+      selectPart(mode, 1);
+    }
+
+    function selectPart(tech, partId) {
+      const currentSvg = document.getElementById("svg-" + tech);
+      currentSvg.querySelectorAll(".node-interactive").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(tech + "-part-" + partId);
+      if (target) target.classList.add("active");
+
+      const data = techData[tech].parts[partId];
+      if (!data) return;
+
+      document.getElementById("detail-tag").textContent = data.tag;
+      document.getElementById("detail-badge").textContent = data.badge;
+      document.getElementById("detail-title").textContent = data.title;
+      document.getElementById("detail-desc").textContent = data.desc;
+      document.getElementById("detail-spec").textContent = data.spec;
+      document.getElementById("detail-challenge").textContent = data.challenge;
+    }
+
+    function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const mode = urlParams.get('mode') || 'harc';
+      if (['harc', 'conductor', 'clean'].includes(mode)) {
+        switchTech(mode);
+      } else {
+        switchTech('harc');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data) {
+        const mode = event.data.mode || (event.data.type === 'switchLamTech' ? event.data.mode : null);
+        if (mode && ['harc', 'conductor', 'clean'].includes(mode)) {
+          switchTech(mode);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

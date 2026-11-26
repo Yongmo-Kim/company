@@ -1,0 +1,289 @@
+<section id="hbm-package-flow">
+  <style>
+    #hbm-package-flow { --io:var(--viz-series-1,var(--blue,#167eab)); --vdd:var(--viz-series-2,var(--orange,#ad5e11)); --vss:var(--viz-series-3,var(--purple,#7255ae)); color:var(--foreground); }
+    #hbm-package-flow .hbm-controls { display:flex; flex-wrap:wrap; gap:calc(var(--font-size-base,14px)*.3); margin-top:calc(var(--font-size-base,14px)*.5); }
+    #hbm-package-flow svg { display:block; width:100%; }
+    #hbm-package-flow .hbm-label { fill:var(--foreground); font-family:ui-monospace,monospace; font-weight:500; }
+    #hbm-package-flow .hbm-key { display:flex; flex-wrap:wrap; gap:calc(var(--font-size-base,14px)*.65); color:var(--muted-foreground); }
+    #hbm-package-flow .hbm-key span::before { content:""; display:inline-block; width:.9em; height:.18em; margin-right:.35em; vertical-align:middle; background:currentColor; }
+    #hbm-package-flow .hbm-key .io { color:var(--io); }
+    #hbm-package-flow .hbm-key .vdd { color:var(--vdd); }
+    #hbm-package-flow .hbm-key .vss { color:var(--vss); }
+    #hbm-package-flow .hbm-status { margin-top:calc(var(--font-size-base,14px)*.45); }
+    #hbm-package-flow .hbm-caption { margin-top:calc(var(--font-size-base,14px)*.4); }
+    #hbm-package-flow .hbm-range { display:grid; gap:calc(var(--font-size-base,14px)*.2); flex:1 1 125px; }
+    #hbm-package-flow .hbm-range input { width:100%; margin:0; }
+    #hbm-package-flow .hbm-controls { align-items:center; }
+    #hbm-package-flow .hbm-controls + .hbm-controls { margin-bottom:calc(var(--font-size-base,14px)*.4); }
+    #hbm-package-flow .hbm-layer-detail { margin-top:calc(var(--font-size-base,14px)*.35); }
+  </style>
+  <h2>GPU 옆 HBM · 2.5D 패키지와 3D 적층</h2>
+  <div class="hbm-controls" role="group" aria-label="표시할 경로">
+    <button type="button" class="btn" data-mode="command" aria-pressed="true">읽기 명령</button>
+    <button type="button" class="btn" data-mode="read" aria-pressed="false">읽은 데이터</button>
+    <button type="button" class="btn" data-mode="write" aria-pressed="false">쓰기 데이터</button>
+    <button type="button" class="btn" data-mode="power" aria-pressed="false">전원·접지</button>
+    <button type="button" class="btn btn-ghost" id="hbm-play">다시 재생</button>
+  </div>
+  <div class="hbm-controls" aria-label="입체 단면 조절">
+    <label class="hbm-range form-label">층 간격 <input class="form-range" id="hbm-explode" type="range" min="0" max="100" value="65"></label>
+    <label class="hbm-range form-label">시야각 <input class="form-range" id="hbm-angle" type="range" min="0" max="100" value="43"></label>
+  </div>
+  <svg role="img" aria-labelledby="hbm-art-title hbm-art-desc">
+    <title id="hbm-art-title">GPU와 HBM이 나란히 놓인 패키지</title>
+    <desc id="hbm-art-desc">두 칩은 같은 실리콘 인터포저 위에 있습니다. HBM의 베이스 다이 위에는 여러 DRAM 다이가 적층되고 TSV로 연결됩니다. 전원은 패키지 기판 아래에서 공급됩니다.</desc>
+    <g id="hbm-objects"></g>
+    <g id="hbm-paths"></g>
+    <g id="hbm-markers"></g>
+    <g id="hbm-labels"></g>
+  </svg>
+  <div class="hbm-controls" role="group" aria-label="확대할 구조">
+    <button type="button" class="btn btn-ghost" data-layer="rdl" aria-pressed="true">RDL 배선</button>
+    <button type="button" class="btn btn-ghost" data-layer="interposer" aria-pressed="false">인터포저 TSV</button>
+    <button type="button" class="btn btn-ghost" data-layer="substrate" aria-pressed="false">기판 비아</button>
+    <button type="button" class="btn btn-ghost" data-layer="stack" aria-pressed="false">HBM TSV</button>
+    <button type="button" class="btn btn-ghost" data-layer="bumps" aria-pressed="false">범프·층간 접합</button>
+  </div>
+  <p class="hbm-layer-detail" aria-live="polite"></p>
+  <div class="hbm-key text-small"><span class="io">명령·데이터</span><span class="vdd">VDD 공급</span><span class="vss">VSS/GND 귀환</span></div>
+  <p class="hbm-status" aria-live="polite"></p>
+  <p class="hbm-caption text-small text-muted">학습용 절개·분해도 · 축척 없음 · 분해 간격은 가상 · 비아와 배선 수는 단순화</p>
+  <script>
+    (() => {
+      const root = document.getElementById("hbm-package-flow");
+      const svg = root.querySelector("svg");
+      const objects = root.querySelector("#hbm-objects");
+      const paths = root.querySelector("#hbm-paths");
+      const markers = root.querySelector("#hbm-markers");
+      const labels = root.querySelector("#hbm-labels");
+      const gapControl = root.querySelector("#hbm-explode");
+      const angleControl = root.querySelector("#hbm-angle");
+      const visualNS = "http://www.w3.org/2000/svg";
+      const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      const color = {io:"var(--io)",vdd:"var(--vdd)",vss:"var(--vss)",metal:"var(--vdd)",neutral:"var(--foreground)"};
+      const layerDetails = {
+        rdl:"RDL · 두 다이 아래의 미세 금속 배선이 GPU와 HBM을 가로로 잇습니다. 표시된 층 수와 배선 수는 도식 예시입니다.",
+        interposer:"인터포저 TSV · 실리콘 인터포저를 관통해 상부 배선을 하부 접합부에 연결합니다. GPU–HBM 가로 데이터는 상부 배선으로 연결됩니다.",
+        substrate:"기판 비아 · 유기 패키지 기판의 서로 다른 금속층을 연결합니다. 유기 기판 비아는 실리콘 관통전극(TSV)과 구분합니다.",
+        stack:"HBM TSV · DRAM 다이의 실리콘을 관통합니다. 다이와 다이 사이의 전기적 접속은 별개의 접합부입니다.",
+        bumps:"범프·층간 접합 · GPU/HBM과 인터포저, 인터포저와 기판, 그리고 HBM 다이 사이의 접합을 각각 표시했습니다."
+      };
+      const modeDetails = {
+        command:"읽기 명령·주소 · GPU → 상부 RDL → HBM 베이스 다이 → 선택된 DRAM. 데이터는 아직 반환되지 않습니다.",
+        read:"읽은 데이터 · 선택된 DRAM → TSV와 층간 접합 → 베이스 다이 → RDL → GPU.",
+        write:"쓰기 데이터 · GPU → RDL → 베이스 다이 → TSV와 층간 접합 → 선택된 DRAM.",
+        power:"VDD는 보드에서 HBM 부하로, VSS는 부하에서 보드 쪽으로 연결됩니다. 그림은 HBM 전원망의 대표 경로입니다."
+      };
+      let mode = "command", activeLayer = "rdl", frame = 0, width = 0, scale, origin, tilt, gap, ceiling;
+      const stackX = 397, sectionY = 116, stackLevels = [96,111,126,141,156];
+      let shifts = [];
+      function make(parent,tag,attributes={},text){
+        const node = document.createElementNS(visualNS,tag);
+        for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+        if(text)node.textContent=text;
+        parent.append(node);
+        return node;
+      }
+      function point(x,y,z,level){return [x,y,z+(shifts[level]||0)]}
+      function project([x,y,z]){
+        return [origin+(x-tilt*y)*scale,(ceiling+.095*x+.34*y-z)*scale];
+      }
+      function mix(tone,opacity){
+        return "color-mix(in srgb,var(--background) "+(100-opacity)+"%, "+tone+")";
+      }
+      function face(points,tone){
+        make(objects,"polygon",{points:points.map(p=>project(p).join(",")).join(" "),fill:tone,stroke:"var(--border)","stroke-width":.75});
+      }
+      function slab(x,y,level,z,w,d,h,tone){
+        const a=point(x,y,z,level),b=point(x+w,y,z,level),c=point(x+w,y+d,z,level),e=point(x,y+d,z,level);
+        const top=p=>[p[0],p[1],p[2]+h];
+        face([e,c,top(c),top(e)],mix(tone,19));
+        face([b,c,top(c),top(b)],mix(tone,13));
+        face([top(a),top(b),top(c),top(e)],mix(tone,28));
+      }
+      function poly(parent,points,attributes){
+        return make(parent,"polyline",{points:points.map(p=>project(p).join(",")).join(" "),fill:"none","stroke-linejoin":"round","stroke-linecap":"round",...attributes});
+      }
+      function trace(group,points,width=2){
+        const active=activeLayer===group;
+        poly(objects,points,{stroke:active?color.io:color.metal,"stroke-width":active?width+1:width,opacity:active?.96:.6});
+      }
+      function pad(x,y,z,level,w,h,group){
+        const tint=group===activeLayer?color.io:color.metal;
+        const corners=[point(x,y,z,level),point(x+w,y,z,level),point(x+w,y,z+h,level),point(x,y,z+h,level)];
+        make(objects,"polygon",{points:corners.map(p=>project(p).join(",")).join(" "),fill:tint,opacity:group===activeLayer?.95:.64});
+      }
+      function label(text,anchor,dx,dy,align="start"){
+        const [x,y]=project(anchor),fs=width<440?11:13;
+        const estimate=Array.from(text).reduce((n,c)=>n+(/[가-힣]/.test(c)?fs:fs*.64),0);
+        const tx=align==="end"?Math.max(estimate+4,x+dx):Math.min(width-estimate-4,x+dx);
+        const ty=y+dy;
+        make(labels,"line",{x1:x,y1:y,x2:tx+(align==="end"?4:-4),y2:ty-3,stroke:"var(--muted-foreground)","stroke-width":.7});
+        make(labels,"text",{x:tx,y:ty,class:"hbm-label","text-anchor":align,"font-size":fs},text);
+      }
+      function build(){
+        if(!width)return;
+        gap=Number(gapControl.value)/100;
+        tilt=.18+Number(angleControl.value)*.0042;
+        shifts=[0,12*gap,27*gap,45*gap,62*gap,72*gap,82*gap,92*gap,102*gap,112*gap];
+        const minX=42-tilt*157,maxX=534-tilt*12;
+        const drawingWidth=maxX-minX;
+        scale=Math.min(1.26,(width-16)/drawingWidth);
+        origin=(width-drawingWidth*scale)/2-minX*scale;
+        ceiling=178+118*gap;
+        const height=Math.ceil((ceiling+108)*scale+18);
+        svg.setAttribute("viewBox","0 0 "+width+" "+height);
+        objects.replaceChildren();labels.replaceChildren();
+        slab(42,12,0,0,492,145,12,color.neutral);
+        for(const x of [91,129,167,205,243,281,319,357,395,433,471,509]){
+          slab(x,140,0,12,11,9,10,color.metal);
+        }
+        slab(57,20,1,23,463,125,24,color.neutral);
+        for(const z of [27,34,41]){
+          trace("substrate",[point(65,145,z,1),point(512,145,z,1)],1.15);
+        }
+        for(const x of [91,122,154,190,223,260,292,330,366,396,418,448,478,504]){
+          trace("substrate",[point(x,146,26,1),point(x,146,34,1),point(x+6,146,34,1),point(x+6,146,45,1)],1.25);
+        }
+        for(const x of [101,141,181,221,261,301,341,381,421,461,501])pad(x,137,47,2,8,8,"bumps");
+        slab(74,27,2,55,440,112,15,color.neutral);
+        for(const x of [107,143,181,219,255,291,329,367,401,429,457,483,503]){
+          trace("interposer",[point(x,137.2,55,2),point(x,137.2,70,2)],1.6);
+        }
+        for(const [z,level] of [[71,3],[76,3],[81,3]]){
+          slab(75,27,level,z,438,111,.8,color.io);
+          for(const y of [74,91,109,124,135]){
+            trace("rdl",[point(125,y,z+1,level),point(245,y,z+1,level),point(262,y+1,z+1,level),
+             point(370,y+1,z+1,level),point(387,y,z+1,level),point(496,y,z+1,level)],.8);
+          }
+        }
+        for(const x of [119,143,168,193,218,243,268,293,376,400,424,448,472,496])pad(x,sectionY,82,4,6,7,"bumps");
+        slab(104,39,4,89,196,78,32,color.io);
+        for(const y of [49,64,79,94])for(const x of [120,144,168,192,216,240,264]){
+          face([point(x,y,121,4),point(x+15,y,121,4),point(x+15,y+8,121,4),point(x,y+8,121,4)],mix(color.io,44));
+        }
+        slab(365,53,4,89,139,64,10,color.io);
+        for(let i=0;i<stackLevels.length;i++){
+          const z=stackLevels[i]+6,level=i+5;
+          for(const x of [373,386,399,412,425,438,451,464,477,490])pad(x,sectionY,z-3,level,5,3,"bumps");
+          slab(365,53,level,z,139,64,10,color.vss);
+          for(const x of [373,386,399,412,425,438,451,464,477,490]){
+            trace("stack",[point(x,117.25,z,level),point(x,117.25,z+10,level)],1.2);
+          }
+        }
+        const narrow=width<440;
+        label("GPU",point(157,49,121,4),-12,-12,"end");
+        label("HBM DRAM",point(472,56,172,9),10,-9);
+        if(!narrow){
+          label("RDL 배선층",point(301,138,77,3),-8,31,"end");
+          label("인터포저 TSV",point(475,138,62,2),17,13);
+          label("기판 비아",point(171,146,36,1),-14,28,"end");
+          label("HBM TSV",point(491,118,145,8),23,4);
+          label("베이스 다이",point(500,117,92,4),18,6);
+        }else{
+          label("RDL",point(301,138,77,3),-12,16,"end");
+          label("베이스 다이",point(477,117,92,4),12,3);
+        }
+        label("시스템 PCB",point(385,157,3,0),6,20);
+      }
+      function routes(){
+        const p=point;
+        const io=[
+          p(252,116,113,4),p(252,116,82,4),p(252,119,77,3),p(272,124,77,3),
+          p(365,124,77,3),p(407,119,77,3),p(407,116,82,4),p(407,116,95,4)
+        ];
+        for(let i=0;i<4;i++){
+          io.push(p(407,117.25,stackLevels[i]+3,i+5),p(407,117.25,stackLevels[i]+16,i+5));
+        }
+        io.push(p(425,117.25,stackLevels[3]+16,8));
+        const power=[
+          p(400,148,5,0),p(400,148,22,0),p(396,145,26,1),p(396,145,34,1),
+          p(402,145,34,1),p(402,145,45,1),p(401,137.2,55,2),p(401,137.2,70,2),
+          p(401,136,72,3),p(448,124,72,3),p(448,116,82,4),p(448,116,95,4),
+          p(448,117.25,stackLevels[0]+3,5),p(448,117.25,stackLevels[0]+16,5),p(462,117.25,stackLevels[0]+16,5)
+        ];
+        const ground=[
+          p(462,117.25,stackLevels[0]+16,5),p(474,117.25,stackLevels[0]+16,5),p(474,117.25,stackLevels[0]+3,5),
+          p(474,116,95,4),p(474,116,82,4),p(474,124,81,3),p(483,136,81,3),
+          p(483,137.2,70,2),p(483,137.2,55,2),p(484,145,45,1),
+          p(484,145,34,1),p(478,145,34,1),p(478,145,26,1),p(476,148,22,0),p(476,148,5,0)
+        ];
+        if(mode==="power")return [[power,color.vdd,false],[ground,color.vss,true]];
+        return [[mode==="read"?io.slice().reverse():io,color.io,mode==="command"]];
+      }
+      function animate(play){
+        cancelAnimationFrame(frame);
+        paths.replaceChildren();markers.replaceChildren();
+        if(!width)return;
+        const tracks=routes().map(([points,tone,dashed])=>{
+          const track=poly(paths,points,{stroke:tone,"stroke-width":2.6,"stroke-dasharray":dashed?"6 3":"none"});
+          const dots=[4.2,3.1,2.4].map(radius=>make(markers,"circle",{r:radius,fill:tone,stroke:"var(--background)","stroke-width":.8}));
+          return {track,dots,length:track.getTotalLength()};
+        });
+        const start=performance.now();
+        const moving=play&&!reducedMotion.matches;
+        function atTime(now){
+          let pending=false;
+          tracks.forEach(({track,dots,length},routeIndex)=>{
+            dots.forEach((dot,i)=>{
+              const delay=i*240+routeIndex*140;
+              const raw=moving?(now-start-delay)/2700:1-i*.065;
+              const phase=Math.max(0,Math.min(1,raw));
+              const {x,y}=track.getPointAtLength(length*phase);
+              dot.setAttribute("cx",x);dot.setAttribute("cy",y);
+              dot.setAttribute("opacity",raw<0?"0":String(1-i*.19));
+              if(raw<1&&moving)pending=true;
+            });
+          });
+          if(pending)frame=requestAnimationFrame(atTime);
+        }
+        atTime(start);
+      }
+      function refresh(play){
+        build();
+        animate(play);
+        root.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
+        root.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.layer===activeLayer)));
+        root.querySelector(".hbm-status").textContent=modeDetails[mode];
+        root.querySelector(".hbm-layer-detail").textContent=layerDetails[activeLayer];
+      }
+      function save(){
+        const state={mode,layer:activeLayer,gap:Number(gapControl.value),angle:Number(angleControl.value)};
+        window.openai?.setWidgetState?.({modelContent:{mode,layer:activeLayer},privateContent:state})?.catch(()=>{});
+      }
+      function restore(state){
+        const value=state?.privateContent||state?.modelContent||{};
+        if(Object.hasOwn(modeDetails,value.mode))mode=value.mode;
+        if(Object.hasOwn(layerDetails,value.layer))activeLayer=value.layer;
+        if(Number.isFinite(value.gap))gapControl.value=value.gap;
+        if(Number.isFinite(value.angle))angleControl.value=value.angle;
+      }
+      root.addEventListener("click",event=>{
+        const button=event.target.closest("[data-mode],[data-layer],#hbm-play");
+        if(!button)return;
+        if(button.dataset.mode)mode=button.dataset.mode;
+        if(button.dataset.layer)activeLayer=button.dataset.layer;
+        refresh(true);
+        if(button.id!=="hbm-play")save();
+      });
+      for(const control of [gapControl,angleControl]){
+        control.addEventListener("input",()=>refresh(false));
+        control.addEventListener("change",()=>{animate(true);save()});
+      }
+      window.addEventListener("openai:set_globals",event=>{
+        const state=event.detail?.globals?.widgetState;
+        if(state){restore(state);refresh(false)}
+      });
+      restore(window.openai?.widgetState);
+      refresh(false);
+      new ResizeObserver(entries=>{
+        const current=entries[0].contentRect.width;
+        if(current&&Math.abs(current-width)>=1){
+          const first=!width;
+          width=current;
+          refresh(first);
+        }
+      }).observe(svg);
+    })();
+  </script>
+</section>
